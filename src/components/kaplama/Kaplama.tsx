@@ -84,6 +84,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     let un2: (() => void) | undefined;
     void import("@tauri-apps/api/event").then(({ listen }) => {
       void listen<{ cekim: number; ekran: number }>("kaplama-guncelle", (ev) => {
+        if (ev.payload.ekran !== ilkEkran) return;
         setHazir(false);
         setBilgi(null);
         setSecim(null);

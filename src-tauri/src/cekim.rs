@@ -173,7 +173,7 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
                 let _ = win.set_size(tauri::PhysicalSize::new(e.w as u32, e.h as u32));
             }
             kaplama_duzeyi(app, &win);
-            let _ = win.emit("kaplama-guncelle", serde_json::json!({ "cekim": id, "ekran": i }));
+            let _ = app.emit_to(&etiket, "kaplama-guncelle", serde_json::json!({ "cekim": id, "ekran": i }));
             continue;
         }
         let mut url = format!("index.html?view=kaplama&c={id}&m={i}");
