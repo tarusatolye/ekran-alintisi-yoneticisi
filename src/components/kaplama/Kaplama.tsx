@@ -369,12 +369,18 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
     >
       <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />
       {gosterilecek ? (
-        <div
-          className={`kp-secim${secim ? "" : " is-pencere"}`}
-          style={{ left: gosterilecek.x, top: gosterilecek.y, width: gosterilecek.w, height: gosterilecek.h }}
-        />
+        <>
+          <div className="kp-karart" style={{ left: 0, top: 0, right: 0, height: gosterilecek.y }} />
+          <div className="kp-karart" style={{ left: 0, top: gosterilecek.y + gosterilecek.h, right: 0, bottom: 0 }} />
+          <div className="kp-karart" style={{ left: 0, top: gosterilecek.y, width: gosterilecek.x, height: gosterilecek.h }} />
+          <div className="kp-karart" style={{ left: gosterilecek.x + gosterilecek.w, top: gosterilecek.y, right: 0, height: gosterilecek.h }} />
+          <div
+            className={`kp-secim${secim ? "" : " is-pencere"}`}
+            style={{ left: gosterilecek.x, top: gosterilecek.y, width: gosterilecek.w, height: gosterilecek.h }}
+          />
+        </>
       ) : (
-        <div className="kp-karart" />
+        <div className="kp-karart" style={{ inset: 0 }} />
       )}
       <canvas ref={tuval} className="kp-tuval" />
       {secim && tutamaclar(secim).map((h) => <i key={h.id} className="kp-tutamac" style={{ left: h.x, top: h.y }} />)}
