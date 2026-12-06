@@ -335,7 +335,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   };
 
   // ---------------------------------------------------------------- araç çubuğu konumu
-  // Lightshot düzeni: çizim araçları seçimin yanında dikey çubuk, eylemler seçimin altında yatay çubuk.
+  // Araç düzeni: çizim araçları seçimin yanında dikey çubuk, eylemler seçimin altında yatay çubuk.
   const arac_konumu = useMemo(() => {
     if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
     const bosluk = 8;

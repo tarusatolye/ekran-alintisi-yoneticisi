@@ -63,5 +63,5 @@ Doğrulanmadı: gerçek fare sürükleme/klavye, gerçek kısayol basışı, izi
 
 ## 8. Ad ve arayüz kararları (2026-12-06)
 - Ürün adı **Ekran Alıntısı Yöneticisi** (kısa ad «Ekran Alıntısı»); marka anahtarı `ekran-alintisi-yoneticisi`; varsayılan kayıt klasörü `~/Pictures/Ekran Alıntıları`, dosya adı kalıbı `Ekran Alıntısı {tarih} {saat}`.
-- Seçim alanı Lightshot gibi iki tonlu **sabit kesikli** çerçeve (beyaz zemin + siyah kesik), küçük kare tutamaklar, boyut etiketi seçimin üstünde. Anotasyon «dikdörtgen» aracı düz çerçeve, varsayılan kırmızı.
-- Araç düzeni Lightshot gibi: çizim araçları/renk/kalınlık seçimin yanında dikey çubuk, kopyala/kaydet/kapat seçimin altında yatay çubuk.
+- Seçim alanı İki tonlu **sabit kesikli** çerçeve (beyaz zemin + siyah kesik), küçük kare tutamaklar, boyut etiketi seçimin üstünde. Anotasyon «dikdörtgen» aracı düz çerçeve, varsayılan kırmızı.
+- Araç düzeni: çizim araçları/renk/kalınlık seçimin yanında dikey çubuk, kopyala/kaydet/kapat seçimin altında yatay çubuk.

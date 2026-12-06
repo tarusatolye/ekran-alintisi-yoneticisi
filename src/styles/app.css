@@ -98,7 +98,7 @@ p { margin: 0; }
   position: absolute; pointer-events: none;
   box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 45%, transparent);
 }
-/* İki tonlu sabit kesikli çerçeve (Lightshot gibi): beyaz zemin üstünde siyah kesik; açık/koyu zeminde okunur. */
+/* İki tonlu sabit kesikli çerçeve (klasik seçim çerçevesi): beyaz zemin üstünde siyah kesik; açık/koyu zeminde okunur. */
 .kp-secim::before, .kp-secim::after { content: ""; position: absolute; inset: calc(var(--ekr-cizgi) * -1); box-sizing: border-box; }
 .kp-secim::before { border: var(--ekr-cizgi) solid #fff; }
 .kp-secim::after { border: var(--ekr-cizgi) dashed #000; }
