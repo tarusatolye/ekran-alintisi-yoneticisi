@@ -7,6 +7,7 @@ import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "
 import { t } from "../../i18n";
 import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
 import { type Arac, KALINLIKLAR, METIN_BOYUTU, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
+import { Dugme as KitDugme, SimgeDugmesi } from "../ayarlar";
 
 interface Props {
   settings: EkranAyarlari;
@@ -411,16 +412,16 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
             </div>
             <div className="kp-izgara is-renk" role="group" aria-label={t(lang, "renk")}>
               {RENKLER.map((r) => (
-                <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === renk}
-                  className={`kp-renk${r === renk ? " is-aktif" : ""}`} style={{ background: r }} onClick={() => setRenk(r)} />
+                <KitDugme key={r} title={r} aria-label={r} aria-pressed={r === renk}
+                  className={`kp-renk${r === renk ? " is-aktif" : ""}`} style={{ background: r }} onClick={() => setRenk(r)}>{null}</KitDugme>
               ))}
             </div>
             <div className="kp-grup" role="group" aria-label={t(lang, "kalinlik")}>
               {KALINLIKLAR.map((k) => (
-                <button key={k} type="button" title={`${k}`} aria-label={`${k}`} aria-pressed={k === kalin}
+                <KitDugme key={k} title={`${k}`} aria-label={`${k}`} aria-pressed={k === kalin}
                   className={`kp-kalin${k === kalin ? " is-aktif" : ""}`} onClick={() => setKalin(k)}>
-                  <i style={{ height: k, background: "currentColor" }} />
-                </button>
+                  <i style={{ height: k }} />
+                </KitDugme>
               ))}
             </div>
           </div>
@@ -444,7 +445,5 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
 };
 
 const Dugme: React.FC<{ simge: LucideIcon; ad: string; aktif?: boolean; devreDisi?: boolean; onClick: () => void }> = ({ simge: S, ad, aktif, devreDisi, onClick }) => (
-  <button type="button" title={ad} aria-label={ad} aria-pressed={aktif} disabled={devreDisi} className={`kp-dugme${aktif ? " is-aktif" : ""}`} onClick={onClick}>
-    <S size={16} strokeWidth={2} aria-hidden="true" />
-  </button>
+  <SimgeDugmesi simge={S} etiket={ad} aria-pressed={aktif} disabled={devreDisi} className={`kp-dugme${aktif ? " is-aktif" : ""}`} onClick={onClick} />
 );

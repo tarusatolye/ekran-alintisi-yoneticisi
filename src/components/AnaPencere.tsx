@@ -89,8 +89,8 @@ export const AnaPencere: React.FC<Props> = ({ settings, gecmis, durum, onKaydet,
       kip="tam"
       uygulama={t(lang, "appTitle")}
       simge={logo}
-      yan={<YanMenu dil={lang} ogeler={ogeler} aktif={sayfa} onSec={setSayfa} />}
       surum={__APP_VERSION__}
+      yan={<YanMenu dil={lang} ogeler={ogeler} aktif={sayfa} onSec={setSayfa} />}
       onBaglanti={(u) => void openExternal(u)}
       durum={ileti ? <span>{ileti}</span> : undefined}
     >

@@ -3,7 +3,7 @@ import { Copy, FolderOpen, Save, Trash2 } from "lucide-react";
 import { ekranAdresi, gecmisGoster, gecmisKaydet, gecmisKopyala, gecmisSil } from "../api/tauri";
 import { t } from "../i18n";
 import type { GecmisOgesi, LanguageId } from "../types/ekran";
-import { SimgeDugmesi } from "./ayarlar";
+import { Dugme, Kart, SimgeDugmesi } from "./ayarlar";
 
 interface Props {
   lang: LanguageId;
@@ -19,22 +19,22 @@ export const Galeri: React.FC<Props> = ({ lang, ogeler, kompakt = false, onIleti
   return (
     <div className={`ekr-galeri${kompakt ? " is-kompakt" : ""}`}>
       {ogeler.map((g) => (
-        <div key={g.id} className="ekr-kart">
-          <button type="button" className="ekr-kucuk" title={t(lang, "kopyala")} onClick={() => kopyala(g.id)}>
+        <Kart key={g.id} className="ekr-oge">
+          <Dugme className="ekr-kucuk" title={t(lang, "kopyala")} onClick={() => kopyala(g.id)}>
             <img src={ekranAdresi(`g/${g.id}`)} alt="" draggable={false} loading="lazy" />
-          </button>
-          <div className="ekr-kart-alt">
-            <span className="ekr-kart-meta tarus-tabular">
+          </Dugme>
+          <div className="ekr-oge-alt">
+            <span className="ekr-oge-meta tarus-tabular">
               {g.genislik}×{g.yukseklik}
             </span>
-            <span className="ekr-kart-eylem">
+            <span className="ekr-oge-eylem">
               <SimgeDugmesi simge={Copy} etiket={t(lang, "kopyala")} onClick={() => kopyala(g.id)} />
               {!kompakt && <SimgeDugmesi simge={Save} etiket={t(lang, "kaydet")} onClick={() => kaydet(g.id)} />}
               <SimgeDugmesi simge={FolderOpen} etiket={t(lang, "goster")} onClick={() => void gecmisGoster(g.id)} />
               {!kompakt && <SimgeDugmesi simge={Trash2} gorunum="tehlike" etiket={t(lang, "sil")} onClick={() => void gecmisSil(g.id)} />}
             </span>
           </div>
-        </div>
+        </Kart>
       ))}
     </div>
   );
