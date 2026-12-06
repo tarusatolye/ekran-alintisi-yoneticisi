@@ -340,7 +340,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   const arac_konumu = useMemo(() => {
     if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
     const bosluk = 8;
-    const DIKEY_G = 76, DIKEY_Y = 420, YATAY_G = 180, YATAY_Y = 44;
+    const DIKEY_G = 112, DIKEY_Y = 440, YATAY_G = 180, YATAY_Y = 44;
     // yatay: seçimin altı, sağa hizalı; sığmazsa üstü
     let yy = secim.y + secim.h + bosluk;
     if (yy + YATAY_Y > bilgi.yukseklik) yy = secim.y - YATAY_Y - bosluk;
@@ -357,6 +357,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   const boyutEtiketi = secim ? `${Math.round(secim.w * olcek())} × ${Math.round(secim.h * olcek())}` : "";
   const gosterilecek = secim ?? vurguPencere;
 
+  const onWheel = (e: React.WheelEvent) => {
+    if (!secim || e.deltaY === 0) return;
+    const yon = e.deltaY < 0 ? 1 : -1;
+    setKalin((k) => sinirla(k + yon, 1, 24));
+  };
+
   return (
     <div
       ref={kok}
@@ -365,6 +371,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
+      onWheel={onWheel}
       onContextMenu={(e) => { e.preventDefault(); void cekimIptal(); }}
     >
       <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />
@@ -384,12 +391,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
       )}
       <canvas ref={tuval} className="kp-tuval" />
       {secim && tutamaclar(secim).map((h) => <i key={h.id} className="kp-tutamac" style={{ left: h.x, top: h.y }} />)}
-      {secim && <span className="kp-boyut tarus-tabular" style={{ left: secim.x, top: Math.max(secim.y - 28, 4) }}>{boyutEtiketi}</span>}
+      {secim && <span className="kp-boyut tarus-tabular" style={{ left: secim.x, top: Math.max(secim.y - 28, 4) }}>{boyutEtiketi}{arac ? ` · ${kalin} px` : ""}</span>}
       {!secim && !surukleme && <div className="kp-ipucu">{t(lang, "ipucuSec")}</div>}
 
       {metin && (
         <textarea
-          className={`kp-metin is-renk-${RENKLER.indexOf(renk)} is-k${kalin}`}
+          className={`kp-metin is-renk-${RENKLER.indexOf(renk)} ${kalin <= 3 ? "is-k2" : kalin <= 6 ? "is-k4" : "is-k8"}`}
           autoFocus
           rows={1}
           placeholder={t(lang, "metinYaz")}
