@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Popup, ana pencere ve kaplama pencereleri: çekirdek + güncelleyici + yeniden başlatma + klasör seçici","local":true,"windows":["main","pencere","kaplama-*"],"permissions":["core:default","core:window:allow-close","updater:default","process:allow-restart","dialog:allow-open"]}}

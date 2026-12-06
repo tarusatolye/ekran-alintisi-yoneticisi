@@ -1,0 +1,131 @@
+// Anotasyon modeli ve çizimi. Koordinatlar kaplama penceresinin CSS pikselindedir;
+// çizim hedefi (ekran canvas'ı ya da tam çözünürlüklü çıktı) `donustur` ile eşlenir.
+
+export type Arac = "ok" | "cizgi" | "dikdortgen" | "vurgu" | "kalem" | "metin" | "bulaniklastir";
+
+export interface Nokta { x: number; y: number }
+
+export interface Nesne {
+  arac: Arac;
+  renk: string;
+  /** CSS pikseli. */
+  kalinlik: number;
+  /** ok/çizgi/dikdörtgen/bulanık: [başlangıç, bitiş]; kalem/vurgu: tüm noktalar; metin: [konum]. */
+  noktalar: Nokta[];
+  metin?: string;
+}
+
+/** Renk paleti (kullanıcı içeriği; arayüz teması değil). */
+export const RENKLER = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ffffff", "#111827"];
+export const KALINLIKLAR = [2, 4, 8];
+export const METIN_BOYUTU = (kalinlik: number) => 14 + kalinlik * 3;
+
+export interface CizimHedefi {
+  ctx: CanvasRenderingContext2D;
+  /** Kaplama CSS pikselinden hedef piksele: hedef = (p - kaynak) * olcek. */
+  kaynak: Nokta;
+  olcek: number;
+  /** Bulanıklaştırma için dondurulmuş ekran görüntüsü ve görüntü pikseli / CSS pikseli oranı. */
+  goruntu: CanvasImageSource;
+  goruntuOlcek: number;
+}
+
+const don = (h: CizimHedefi, p: Nokta): Nokta => ({ x: (p.x - h.kaynak.x) * h.olcek, y: (p.y - h.kaynak.y) * h.olcek });
+
+export function dikdortgenOlustur(a: Nokta, b: Nokta) {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+}
+
+function okBasi(ctx: CanvasRenderingContext2D, a: Nokta, b: Nokta, boy: number) {
+  const aci = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.beginPath();
+  ctx.moveTo(b.x, b.y);
+  ctx.lineTo(b.x - boy * Math.cos(aci - Math.PI / 7), b.y - boy * Math.sin(aci - Math.PI / 7));
+  ctx.lineTo(b.x - boy * Math.cos(aci + Math.PI / 7), b.y - boy * Math.sin(aci + Math.PI / 7));
+  ctx.closePath();
+  ctx.fill();
+}
+
+export function nesneCiz(h: CizimHedefi, n: Nesne): void {
+  const { ctx } = h;
+  const pts = n.noktalar.map((p) => don(h, p));
+  if (pts.length === 0) return;
+  const kal = n.kalinlik * h.olcek;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = n.renk;
+  ctx.fillStyle = n.renk;
+  ctx.lineWidth = kal;
+  switch (n.arac) {
+    case "cizgi":
+    case "ok": {
+      const [a, b] = [pts[0], pts[pts.length - 1]];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      const boy = Math.max(kal * 5, 14 * h.olcek);
+      // Ok gövdesi başa kadar uzanmasın: uç kısa kalsın
+      if (n.arac === "ok") {
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const t = Math.max(0, d - boy * 0.7) / d;
+        ctx.lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+        ctx.stroke();
+        okBasi(ctx, a, b, boy);
+      } else {
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      break;
+    }
+    case "dikdortgen": {
+      const r = dikdortgenOlustur(pts[0], pts[pts.length - 1]);
+      ctx.lineJoin = "miter";
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+      break;
+    }
+    case "kalem":
+    case "vurgu": {
+      if (n.arac === "vurgu") {
+        ctx.globalAlpha = 0.4;
+        ctx.lineWidth = kal * 4;
+        ctx.lineCap = "square";
+      }
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      if (pts.length === 1) ctx.lineTo(pts[0].x + 0.01, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      break;
+    }
+    case "metin": {
+      const boyut = METIN_BOYUTU(n.kalinlik) * h.olcek;
+      ctx.font = `600 ${boyut}px -apple-system, "Segoe UI", system-ui, sans-serif`;
+      ctx.textBaseline = "top";
+      (n.metin ?? "").split("\n").forEach((satir, i) => ctx.fillText(satir, pts[0].x, pts[0].y + i * boyut * 1.25));
+      break;
+    }
+    case "bulaniklastir": {
+      const r = dikdortgenOlustur(pts[0], pts[pts.length - 1]);
+      if (r.w < 2 || r.h < 2) break;
+      // Piksellendirme: bölgeyi küçült, sonra yumuşatmadan büyüt (geri döndürülemez).
+      const blok = Math.max(6, 6 * h.olcek);
+      const k = h.goruntuOlcek;
+      const sx = (n.noktalar[0].x < n.noktalar[n.noktalar.length - 1].x ? n.noktalar[0].x : n.noktalar[n.noktalar.length - 1].x) * k;
+      const sy = (n.noktalar[0].y < n.noktalar[n.noktalar.length - 1].y ? n.noktalar[0].y : n.noktalar[n.noktalar.length - 1].y) * k;
+      const sw = (r.w / h.olcek) * k;
+      const sh = (r.h / h.olcek) * k;
+      const tw = Math.max(1, Math.round(r.w / blok));
+      const th = Math.max(1, Math.round(r.h / blok));
+      const tmp = document.createElement("canvas");
+      tmp.width = tw;
+      tmp.height = th;
+      const tc = tmp.getContext("2d")!;
+      tc.imageSmoothingEnabled = true;
+      tc.drawImage(h.goruntu, sx, sy, sw, sh, 0, 0, tw, th);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tmp, 0, 0, tw, th, r.x, r.y, r.w, r.h);
+      break;
+    }
+  }
+  ctx.restore();
+}

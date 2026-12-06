@@ -1,0 +1,446 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUpRight, Check, Copy, Download, EyeOff, Highlighter, Minus, MousePointer2, Pencil, Redo2, Share2, Square, Type, Undo2, X,
+  type LucideIcon
+} from "lucide-react";
+import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "../../api/tauri";
+import { t } from "../../i18n";
+import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
+import { type Arac, KALINLIKLAR, METIN_BOYUTU, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
+
+interface Props {
+  settings: EkranAyarlari;
+  cekim: number;
+  ekran: number;
+}
+
+interface Secim { x: number; y: number; w: number; h: number }
+type Tutamac = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type Surukleme =
+  | { tur: "yeni"; baslangic: Nokta }
+  | { tur: "tasi"; baslangic: Nokta; ilk: Secim }
+  | { tur: "boyut"; tutamac: Tutamac; ilk: Secim }
+  | { tur: "ciz"; nesne: Nesne };
+
+const TUTAMAC = 8;
+const KIPIRDAMA = 4;
+const MIN_SECIM = 6;
+
+const ARACLAR: Array<{ id: Arac; simge: LucideIcon; ad: string }> = [
+  { id: "ok", simge: ArrowUpRight, ad: "ok" },
+  { id: "cizgi", simge: Minus, ad: "cizgi" },
+  { id: "dikdortgen", simge: Square, ad: "dikdortgen" },
+  { id: "vurgu", simge: Highlighter, ad: "vurgu" },
+  { id: "kalem", simge: Pencil, ad: "kalem" },
+  { id: "metin", simge: Type, ad: "metin" },
+  { id: "bulaniklastir", simge: EyeOff, ad: "bulaniklastir" }
+];
+
+const sinirla = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+
+function tutamaclar(s: Secim): Array<{ id: Tutamac; x: number; y: number }> {
+  const cx = s.x + s.w / 2, cy = s.y + s.h / 2, r = s.x + s.w, b = s.y + s.h;
+  return [
+    { id: "nw", x: s.x, y: s.y }, { id: "n", x: cx, y: s.y }, { id: "ne", x: r, y: s.y },
+    { id: "e", x: r, y: cy }, { id: "se", x: r, y: b }, { id: "s", x: cx, y: b },
+    { id: "sw", x: s.x, y: b }, { id: "w", x: s.x, y: cy }
+  ];
+}
+
+const IMLEC: Record<Tutamac, string> = {
+  n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize", ne: "nesw-resize", sw: "nesw-resize", nw: "nwse-resize", se: "nwse-resize"
+};
+
+/** Tam ekran dondurulmuş görüntü üzerinde bölge seçimi, anotasyon ve çıktı. Bir monitör = bir kaplama. */
+export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
+  const lang = settings.language;
+  const kok = useRef<HTMLDivElement>(null);
+  const tuval = useRef<HTMLCanvasElement>(null);
+  const resim = useRef<HTMLImageElement>(null);
+  const [bilgi, setBilgi] = useState<CekimBilgisi | null>(null);
+  const [hazir, setHazir] = useState(false);
+  const [fare, setFare] = useState<Nokta>({ x: 0, y: 0 });
+  const [secim, setSecim] = useState<Secim | null>(null);
+  const [surukleme, setSurukleme] = useState<Surukleme | null>(null);
+  const [arac, setArac] = useState<Arac | null>(null);
+  const [renk, setRenk] = useState(RENKLER[0]);
+  const [kalin, setKalin] = useState(KALINLIKLAR[1]);
+  const [nesneler, setNesneler] = useState<Nesne[]>([]);
+  const [yinele, setYinele] = useState<Nesne[]>([]);
+  const [metin, setMetin] = useState<{ x: number; y: number; deger: string } | null>(null);
+  const [bildirim, setBildirim] = useState<{ ileti: string; hata: boolean } | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const [vurguPencere, setVurguPencere] = useState<Secim | null>(null);
+  const baslangicDokunusu = useRef<Nokta | null>(null);
+
+  const adres = useMemo(() => ekranAdresi(`c/${cekim}/${ekran}`), [cekim, ekran]);
+
+  // Çekim bilgisi + görüntü yüklenince pencereyi göster (flaş yok)
+  useEffect(() => {
+    let iptal = false;
+    void cekimBilgi(cekim, ekran).then((b) => {
+      if (iptal) return;
+      setBilgi(b);
+      if (b.kip === "ekran" && b.imlecBurada) setSecim({ x: 0, y: 0, w: b.genislik, h: b.yukseklik });
+      // Sınama kancası (bkz. cekim.rs): seçim + örnek anotasyonlar
+      const tq = new URLSearchParams(window.location.search).get("test");
+      if (tq) {
+        const [x, y, w, h] = tq.split(",").map(Number);
+        setSecim({ x, y, w, h });
+        const n = (arac: Arac, renk: string, a: Nokta, c: Nokta, metin?: string): Nesne => ({ arac, renk, kalinlik: 4, noktalar: [a, c], metin });
+        setNesneler([
+          n("dikdortgen", RENKLER[0], { x: x + 30, y: y + 30 }, { x: x + 250, y: y + 130 }),
+          n("ok", RENKLER[5], { x: x + 300, y: y + 220 }, { x: x + 120, y: y + 140 }),
+          n("vurgu", RENKLER[2], { x: x + 40, y: y + 180 }, { x: x + 280, y: y + 186 }),
+          n("metin", RENKLER[3], { x: x + 320, y: y + 40 }, { x: x + 320, y: y + 40 }, "Burası önemli"),
+          n("bulaniklastir", RENKLER[0], { x: x + 190, y: y + 255 }, { x: x + 420, y: y + 285 }),
+          n("kalem", RENKLER[4], { x: x + 330, y: y + 120 }, { x: x + 420, y: y + 150 })
+        ]);
+        setArac("ok");
+      }
+    }).catch(() => void cekimIptal());
+    return () => { iptal = true; };
+  }, [cekim, ekran]);
+
+  useEffect(() => {
+    if (hazir && bilgi) void kaplamaGoster(bilgi.imlecBurada);
+  }, [hazir, bilgi]);
+
+  // Sınama kancası: seçim hazırsa belirtilen eylemi otomatik çalıştır
+  useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get("eylem");
+    if (!e || !secim || !hazir || !bilgi) return;
+    const z = window.setTimeout(() => void bitir(e as "kopyala" | "kaydet"), 3000);
+    return () => window.clearTimeout(z);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hazir, bilgi, !!secim]);
+
+  // Güvenlik: görüntü yüklenmese de 2 sn sonra göster
+  useEffect(() => {
+    const z = window.setTimeout(() => setHazir(true), 2000);
+    return () => window.clearTimeout(z);
+  }, []);
+
+  const olcek = useCallback(() => {
+    const im = resim.current;
+    return im && im.naturalWidth ? im.naturalWidth / window.innerWidth : window.devicePixelRatio || 1;
+  }, []);
+
+  // Anotasyon canvas'ı: tüm pencere, seçim dışı kırpılır
+  const ciz = useCallback(() => {
+    const c = tuval.current, im = resim.current;
+    if (!c || !im) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (c.width !== Math.round(window.innerWidth * dpr)) {
+      c.width = Math.round(window.innerWidth * dpr);
+      c.height = Math.round(window.innerHeight * dpr);
+    }
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (!secim) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(secim.x * dpr, secim.y * dpr, secim.w * dpr, secim.h * dpr);
+    ctx.clip();
+    const hedef = { ctx, kaynak: { x: 0, y: 0 }, olcek: dpr, goruntu: im, goruntuOlcek: olcek() };
+    for (const n of nesneler) nesneCiz(hedef, n);
+    if (surukleme?.tur === "ciz") nesneCiz(hedef, surukleme.nesne);
+    ctx.restore();
+  }, [secim, nesneler, surukleme, olcek, hazir]);
+  useEffect(() => { ciz(); }, [ciz]);
+  // Görüntü kod çözümü bitince (bulanıklaştırma kaynağı) bir kez daha çiz
+  useEffect(() => {
+    const im = resim.current;
+    if (!im) return;
+    void im.decode().then(() => ciz()).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hazir, nesneler.length]);
+  useEffect(() => {
+    const f = () => ciz();
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, [ciz]);
+
+  // ---------------------------------------------------------------- çıktı
+  const olustur = useCallback(async (): Promise<Uint8Array> => {
+    const im = resim.current;
+    if (!im || !secim) throw new Error("seçim yok");
+    const k = olcek();
+    const w = Math.max(1, Math.round(secim.w * k)), h = Math.max(1, Math.round(secim.h * k));
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(im, secim.x * k, secim.y * k, secim.w * k, secim.h * k, 0, 0, w, h);
+    const hedef = { ctx, kaynak: { x: secim.x, y: secim.y }, olcek: k, goruntu: im, goruntuOlcek: k };
+    for (const n of nesneler) nesneCiz(hedef, n);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+    if (!blob) throw new Error("PNG oluşturulamadı");
+    return new Uint8Array(await blob.arrayBuffer());
+  }, [secim, nesneler, olcek]);
+
+  const bitir = useCallback(async (eylem: "kopyala" | "kaydet" | "paylas") => {
+    if (!secim || mesgul || metin) return;
+    setMesgul(true);
+    try {
+      const png = await olustur();
+      const sonuc = await cekimBitir(png, eylem, ekran);
+      const ileti = sonuc.mesaj.startsWith("paylasildi") ? t(lang, "paylasildi") : sonuc.mesaj === "kaydedildi" ? t(lang, "kaydedildi") : t(lang, "kopyalandi");
+      setBildirim({ ileti, hata: false });
+      window.setTimeout(() => void cekimIptal(), 650);
+    } catch (e) {
+      setBildirim({ ileti: `${t(lang, "hata")}: ${String(e)}`, hata: true });
+      window.setTimeout(() => setBildirim(null), 3500);
+      setMesgul(false);
+    }
+  }, [secim, mesgul, metin, olustur, ekran, lang]);
+
+  // ---------------------------------------------------------------- geri al
+  const geriAl = useCallback(() => {
+    setNesneler((n) => {
+      if (n.length === 0) return n;
+      setYinele((y) => [...y, n[n.length - 1]]);
+      return n.slice(0, -1);
+    });
+  }, []);
+  const yineleFn = useCallback(() => {
+    setYinele((y) => {
+      if (y.length === 0) return y;
+      setNesneler((n) => [...n, y[y.length - 1]]);
+      return y.slice(0, -1);
+    });
+  }, []);
+
+  const metniKaydet = useCallback((m: { x: number; y: number; deger: string }) => {
+    setMetin(null);
+    if (!m.deger.trim()) return;
+    setNesneler((n) => [...n, { arac: "metin", renk, kalinlik: kalin, noktalar: [{ x: m.x, y: m.y }], metin: m.deger }]);
+    setYinele([]);
+  }, [renk, kalin]);
+
+  // ---------------------------------------------------------------- klavye
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (metin) return; // metin kutusu kendi tuşlarını yönetir
+      if (e.key === "Escape") { e.preventDefault(); void cekimIptal(); }
+      else if (e.key === "Enter" && secim) { e.preventDefault(); void bitir("kopyala"); }
+      else if (mod && e.key.toLowerCase() === "c" && secim) { e.preventDefault(); void bitir("kopyala"); }
+      else if (mod && e.key.toLowerCase() === "s" && secim) { e.preventDefault(); void bitir("kaydet"); }
+      else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) yineleFn(); else geriAl(); }
+      else if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); yineleFn(); }
+      else if (mod && e.key.toLowerCase() === "a" && bilgi) { e.preventDefault(); setNesneler([]); setSecim({ x: 0, y: 0, w: bilgi.genislik, h: bilgi.yukseklik }); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [metin, secim, bitir, geriAl, yineleFn, bilgi]);
+
+  // ---------------------------------------------------------------- fare
+  const konum = (e: React.PointerEvent | PointerEvent): Nokta => ({ x: e.clientX, y: e.clientY });
+
+  const tutamacBul = (p: Nokta): Tutamac | null => {
+    if (!secim) return null;
+    for (const t of tutamaclar(secim)) {
+      if (Math.abs(p.x - t.x) <= TUTAMAC && Math.abs(p.y - t.y) <= TUTAMAC) return t.id;
+    }
+    return null;
+  };
+  const icinde = (p: Nokta, s: Secim) => p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h;
+
+  const pencereAltinda = (p: Nokta): Secim | null => {
+    if (!bilgi || bilgi.kip !== "pencere") return null;
+    const r = bilgi.pencereler.find((d) => p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + d.h);
+    return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null;
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest(".kp-arac, .kp-metin")) return;
+    if (e.button !== 0) return;
+    const p = konum(e);
+    kok.current?.setPointerCapture(e.pointerId);
+    baslangicDokunusu.current = p;
+    const th = tutamacBul(p);
+    if (secim && th) { setSurukleme({ tur: "boyut", tutamac: th, ilk: secim }); return; }
+    if (secim && icinde(p, secim)) {
+      if (arac === "metin") { setMetin({ x: p.x, y: p.y, deger: "" }); return; }
+      if (arac) {
+        const q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
+        setSurukleme({ tur: "ciz", nesne: { arac, renk, kalinlik: kalin, noktalar: [q, q] } });
+        return;
+      }
+      setSurukleme({ tur: "tasi", baslangic: p, ilk: secim });
+      return;
+    }
+    setSurukleme({ tur: "yeni", baslangic: p });
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    const p = konum(e);
+    setFare(p);
+    if (!surukleme) { setVurguPencere(secim ? null : pencereAltinda(p)); return; }
+    if (!bilgi) return;
+    const W = bilgi.genislik, H = bilgi.yukseklik;
+    if (surukleme.tur === "yeni") {
+      const r = dikdortgenOlustur(surukleme.baslangic, { x: sinirla(p.x, 0, W), y: sinirla(p.y, 0, H) });
+      setSecim(r);
+      setVurguPencere(null);
+    } else if (surukleme.tur === "tasi") {
+      const dx = p.x - surukleme.baslangic.x, dy = p.y - surukleme.baslangic.y, i = surukleme.ilk;
+      setSecim({ ...i, x: sinirla(i.x + dx, 0, W - i.w), y: sinirla(i.y + dy, 0, H - i.h) });
+    } else if (surukleme.tur === "boyut") {
+      const i = surukleme.ilk, th = surukleme.tutamac;
+      let x0 = i.x, y0 = i.y, x1 = i.x + i.w, y1 = i.y + i.h;
+      const px = sinirla(p.x, 0, W), py = sinirla(p.y, 0, H);
+      if (th.includes("w")) x0 = px;
+      if (th.includes("e")) x1 = px;
+      if (th.includes("n")) y0 = py;
+      if (th.includes("s")) y1 = py;
+      setSecim({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
+    } else if (surukleme.tur === "ciz" && secim) {
+      const q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
+      const n = surukleme.nesne;
+      const noktalar = n.arac === "kalem" || n.arac === "vurgu" ? [...n.noktalar, q] : [n.noktalar[0], q];
+      setSurukleme({ tur: "ciz", nesne: { ...n, noktalar } });
+    }
+  };
+
+  const onUp = (e: React.PointerEvent) => {
+    const p = konum(e);
+    kok.current?.releasePointerCapture(e.pointerId);
+    const s = surukleme;
+    setSurukleme(null);
+    if (!s || !bilgi) return;
+    const basla = baslangicDokunusu.current ?? p;
+    const kipirdadi = Math.hypot(p.x - basla.x, p.y - basla.y) > KIPIRDAMA;
+    if (s.tur === "yeni") {
+      if (kipirdadi && secim && secim.w >= MIN_SECIM && secim.h >= MIN_SECIM) { setNesneler([]); setYinele([]); return; }
+      // Tıklama: pencere kipinde pencere, ekran kipinde tüm ekran
+      const pen = pencereAltinda(p);
+      if (pen) { setSecim(pen); setNesneler([]); setYinele([]); setVurguPencere(null); }
+      else if (bilgi.kip === "ekran") { setSecim({ x: 0, y: 0, w: bilgi.genislik, h: bilgi.yukseklik }); setNesneler([]); }
+      else setSecim(null);
+    } else if (s.tur === "ciz") {
+      const n = s.nesne;
+      const [a, b] = [n.noktalar[0], n.noktalar[n.noktalar.length - 1]];
+      const yeterli = n.arac === "kalem" || n.arac === "vurgu" ? n.noktalar.length > 1 : Math.hypot(b.x - a.x, b.y - a.y) > 3;
+      if (yeterli) { setNesneler((l) => [...l, n]); setYinele([]); }
+    }
+  };
+
+  const imlecStili = (): string => {
+    if (!secim) return "crosshair";
+    const th = tutamacBul(fare);
+    if (th) return IMLEC[th];
+    if (icinde(fare, secim)) return arac ? (arac === "metin" ? "text" : "crosshair") : "move";
+    return "crosshair";
+  };
+
+  // ---------------------------------------------------------------- araç çubuğu konumu
+  const arac_konumu = useMemo(() => {
+    if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
+    const YUKSEKLIK = 96, GENISLIK = 560, bosluk = 10;
+    let y = secim.y + secim.h + bosluk;
+    if (y + YUKSEKLIK > bilgi.yukseklik) y = secim.y - YUKSEKLIK - bosluk;
+    if (y < 0) y = Math.max(bosluk, bilgi.yukseklik - YUKSEKLIK - bosluk * 3);
+    const x = sinirla(secim.x + secim.w - GENISLIK, bosluk, Math.max(bosluk, bilgi.genislik - GENISLIK - bosluk));
+    return { x, y };
+  }, [secim, bilgi, surukleme]);
+
+  const boyutEtiketi = secim ? `${Math.round(secim.w * olcek())} × ${Math.round(secim.h * olcek())}` : "";
+  const gosterilecek = secim ?? vurguPencere;
+
+  return (
+    <div
+      ref={kok}
+      className="kp-kok"
+      style={{ cursor: imlecStili() }}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onContextMenu={(e) => { e.preventDefault(); void cekimIptal(); }}
+    >
+      <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />
+      {gosterilecek ? (
+        <div
+          className={`kp-secim${secim ? "" : " is-pencere"}`}
+          style={{ left: gosterilecek.x, top: gosterilecek.y, width: gosterilecek.w, height: gosterilecek.h }}
+        />
+      ) : (
+        <div className="kp-karart" />
+      )}
+      <canvas ref={tuval} className="kp-tuval" />
+      {secim && tutamaclar(secim).map((h) => <i key={h.id} className="kp-tutamac" style={{ left: h.x, top: h.y }} />)}
+      {secim && <span className="kp-boyut tarus-tabular" style={{ left: secim.x, top: Math.max(secim.y - 28, 4) }}>{boyutEtiketi}</span>}
+      {!secim && !surukleme && <div className="kp-ipucu">{t(lang, "ipucuSec")}</div>}
+
+      {metin && (
+        <textarea
+          className="kp-metin"
+          autoFocus
+          rows={1}
+          placeholder={t(lang, "metinYaz")}
+          value={metin.deger}
+          style={{ left: metin.x, top: metin.y, color: renk, fontSize: METIN_BOYUTU(kalin) }}
+          onChange={(e) => setMetin({ ...metin, deger: e.target.value })}
+          onBlur={() => metniKaydet(metin)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Escape") setMetin(null);
+            else if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); metniKaydet(metin); }
+          }}
+        />
+      )}
+
+      {arac_konumu && (
+        <div className="kp-arac" style={{ left: arac_konumu.x, top: arac_konumu.y }}>
+          <div className="kp-satir">
+            <div className="kp-grup">
+              <Dugme simge={MousePointer2} ad={t(lang, "araBolge")} aktif={arac === null} onClick={() => setArac(null)} />
+              {ARACLAR.map((a) => (
+                <Dugme key={a.id} simge={a.simge} ad={t(lang, a.ad)} aktif={arac === a.id} onClick={() => setArac(a.id)} />
+              ))}
+            </div>
+            <div className="kp-grup">
+              <Dugme simge={Undo2} ad={t(lang, "geriAl")} devreDisi={nesneler.length === 0} onClick={geriAl} />
+              <Dugme simge={Redo2} ad={t(lang, "yinele")} devreDisi={yinele.length === 0} onClick={yineleFn} />
+            </div>
+            <div className="kp-grup kp-sag">
+              {settings.shareEnabled && <Dugme simge={Share2} ad={t(lang, "paylas")} onClick={() => void bitir("paylas")} />}
+              <Dugme simge={Copy} ad={t(lang, "kopyala")} onClick={() => void bitir("kopyala")} />
+              <Dugme simge={Download} ad={t(lang, "kaydet")} onClick={() => void bitir("kaydet")} />
+              <Dugme simge={X} ad={t(lang, "kapat")} onClick={() => void cekimIptal()} />
+            </div>
+          </div>
+          <div className="kp-satir">
+            <div className="kp-grup" role="group" aria-label={t(lang, "renk")}>
+              {RENKLER.map((r) => (
+                <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === renk}
+                  className={`kp-renk${r === renk ? " is-aktif" : ""}`} style={{ background: r }} onClick={() => setRenk(r)} />
+              ))}
+            </div>
+            <div className="kp-grup" role="group" aria-label={t(lang, "kalinlik")}>
+              {KALINLIKLAR.map((k) => (
+                <button key={k} type="button" title={`${k}`} aria-label={`${k}`} aria-pressed={k === kalin}
+                  className={`kp-kalin${k === kalin ? " is-aktif" : ""}`} onClick={() => setKalin(k)}>
+                  <i style={{ height: k, background: "currentColor" }} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bildirim && (
+        <div className={`kp-bildirim${bildirim.hata ? " is-hata" : ""}`} role="status">
+          {!bildirim.hata && <Check size={16} strokeWidth={2} aria-hidden="true" />}
+          <span>{bildirim.ileti}</span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Dugme: React.FC<{ simge: LucideIcon; ad: string; aktif?: boolean; devreDisi?: boolean; onClick: () => void }> = ({ simge: S, ad, aktif, devreDisi, onClick }) => (
+  <button type="button" title={ad} aria-label={ad} aria-pressed={aktif} disabled={devreDisi} className={`kp-dugme${aktif ? " is-aktif" : ""}`} onClick={onClick}>
+    <S size={16} strokeWidth={2} aria-hidden="true" />
+  </button>
+);
