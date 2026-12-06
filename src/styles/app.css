@@ -140,6 +140,13 @@ p { margin: 0; }
 .kp-metin.is-renk-6 { color: var(--veri-palet-6); } .kp-arac .kp-renk.is-renk-6 { background: var(--veri-palet-6); }
 .kp-metin.is-renk-7 { color: var(--veri-palet-7); } .kp-arac .kp-renk.is-renk-7 { background: var(--veri-palet-7); }
 .kp-metin.is-renk-8 { color: var(--veri-palet-8); } .kp-arac .kp-renk.is-renk-8 { background: var(--veri-palet-8); }
+.kp-metin.is-renk-9 { color: var(--veri-palet-9); } .kp-arac .kp-renk.is-renk-9 { background: var(--veri-palet-9); }
+.kp-metin.is-renk-10 { color: var(--veri-palet-10); } .kp-arac .kp-renk.is-renk-10 { background: var(--veri-palet-10); }
+.kp-metin.is-renk-11 { color: var(--veri-palet-11); } .kp-arac .kp-renk.is-renk-11 { background: var(--veri-palet-11); }
+.kp-metin.is-renk-12 { color: var(--veri-palet-12); } .kp-arac .kp-renk.is-renk-12 { background: var(--veri-palet-12); }
+.kp-metin.is-renk-13 { color: var(--veri-palet-13); } .kp-arac .kp-renk.is-renk-13 { background: var(--veri-palet-13); }
+.kp-metin.is-renk-14 { color: var(--veri-palet-14); } .kp-arac .kp-renk.is-renk-14 { background: var(--veri-palet-14); }
+.kp-metin.is-renk-15 { color: var(--veri-palet-15); } .kp-arac .kp-renk.is-renk-15 { background: var(--veri-palet-15); }
 .kp-arac {
   position: absolute; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2);
   background: var(--yuzey-kart, var(--card)); border: var(--ayar-cizgi) solid var(--bdr-2); border-radius: var(--r-md);
@@ -148,7 +155,7 @@ p { margin: 0; }
 .kp-arac.is-yatay { flex-direction: row; align-items: center; gap: var(--sp-1); }
 .kp-arac.is-dikey { align-items: center; }
 .kp-izgara { display: grid; grid-template-columns: repeat(2, var(--sp-8)); gap: var(--sp-1); }
-.kp-izgara.is-renk { grid-template-columns: repeat(3, var(--sp-5)); gap: var(--sp-2); padding-top: var(--sp-2); border-top: var(--ayar-cizgi) solid var(--bdr-2); }
+.kp-izgara.is-renk { grid-template-columns: repeat(4, var(--sp-5)); gap: var(--sp-1); padding-top: var(--sp-2); border-top: var(--ayar-cizgi) solid var(--bdr-2); }
 .kp-satir { display: flex; align-items: center; gap: var(--sp-3); }
 .kp-grup { display: flex; align-items: center; gap: var(--sp-1); }
 .kp-sag { margin-left: auto; padding-left: var(--sp-2); border-left: var(--ayar-cizgi) solid var(--bdr-2); }

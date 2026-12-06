@@ -17,9 +17,10 @@ export interface Nesne {
 
 /** Renk paleti (kullanıcı içeriği; değerler kitteki `--veri-palet-*` token'larından gelir). */
 export const RENKLER = [
-  "var(--veri-palet-0)", "var(--veri-palet-1)", "var(--veri-palet-2)",
-  "var(--veri-palet-3)", "var(--veri-palet-4)", "var(--veri-palet-5)",
-  "var(--veri-palet-6)", "var(--veri-palet-7)", "var(--veri-palet-8)"
+  "var(--veri-palet-0)", "var(--veri-palet-1)", "var(--veri-palet-2)", "var(--veri-palet-3)",
+  "var(--veri-palet-4)", "var(--veri-palet-5)", "var(--veri-palet-6)", "var(--veri-palet-7)",
+  "var(--veri-palet-8)", "var(--veri-palet-9)", "var(--veri-palet-10)", "var(--veri-palet-11)",
+  "var(--veri-palet-12)", "var(--veri-palet-13)", "var(--veri-palet-14)", "var(--veri-palet-15)"
 ];
 export const KALINLIKLAR = [2, 4, 8];
 export const METIN_BOYUTU = (kalinlik: number) => 14 + kalinlik * 3;
