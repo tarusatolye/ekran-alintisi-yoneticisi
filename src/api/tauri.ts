@@ -8,7 +8,7 @@ export function isTauriRuntime(): boolean {
 
 const FALLBACK_SETTINGS: EkranAyarlari = {
   language: "tr", theme: "system", startAtLogin: false, autoUpdateCheck: true, lastUpdateCheck: 0,
-  shortcut: "Control+Shift+4", saveDir: "", filePattern: "Ekran Alıntısı {tarih} {saat}", autoSave: false,
+  shortcut: "Control+Shift+4", shortcutFullscreen: "", shortcutCopyScreen: "", shortcutSaveScreen: "", saveDir: "", filePattern: "Ekran Alıntısı {tarih} {saat}", autoSave: false,
   copyOnSave: false, historyLimit: 30, shareEnabled: false, shareUrl: ""
 };
 
@@ -16,7 +16,8 @@ export const getConfigPath = () => (isTauriRuntime() ? invoke<string>("get_confi
 export const getSettings = () => (isTauriRuntime() ? invoke<EkranAyarlari>("get_settings") : Promise.resolve(FALLBACK_SETTINGS));
 export const updateSettings = (settings: EkranAyarlari) =>
   isTauriRuntime() ? invoke<EkranAyarlari>("update_settings", { settings }) : Promise.resolve(settings);
-export const setShortcut = (shortcut: string) => invoke<string>("set_shortcut", { shortcut });
+export type KisayolEylemi = "bolge" | "ekran" | "kopyala" | "kaydet";
+export const setShortcut = (shortcut: string, action: KisayolEylemi = "bolge") => invoke<string>("set_shortcut", { action, shortcut });
 export const getDurum = () =>
   isTauriRuntime() ? invoke<Durum>("durum") : Promise.resolve<Durum>({ izin: true, platform: "mac", varsayilanKlasor: "~/Pictures/Ekran Alıntıları" });
 export const izinAyarlariAc = () => invoke<void>("izin_ayarlari_ac");

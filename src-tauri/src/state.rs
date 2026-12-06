@@ -19,6 +19,15 @@ pub struct EkranAyarlari {
     /// Genel kısayol (global-shortcut biçimi, ör. "Control+Shift+4", "PrintScreen").
     #[serde(default = "varsayilan_kisayol")]
     pub shortcut: String,
+    /// Tam ekranı yakala ve düzenle kısayolu.
+    #[serde(default)]
+    pub shortcut_fullscreen: String,
+    /// Anında tam ekranı panoya kopyala kısayolu.
+    #[serde(default)]
+    pub shortcut_copy_screen: String,
+    /// Anında tam ekranı klasöre kaydet kısayolu.
+    #[serde(default)]
+    pub shortcut_save_screen: String,
     /// Kayıt klasörü; boşsa Resimler/Ekran Alıntıları.
     #[serde(default)]
     pub save_dir: String,
@@ -87,6 +96,9 @@ pub fn default_config() -> EkranYapilandirma {
             auto_update_check: true,
             last_update_check: 0,
             shortcut: varsayilan_kisayol(),
+            shortcut_fullscreen: String::new(),
+            shortcut_copy_screen: String::new(),
+            shortcut_save_screen: String::new(),
             save_dir: String::new(),
             file_pattern: varsayilan_kalip(),
             auto_save: false,

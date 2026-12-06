@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Keyboard } from "lucide-react";
-import { Dugme } from "./ayarlar";
+import { Keyboard, X } from "lucide-react";
+import { Dugme, SimgeDugmesi } from "./ayarlar";
 import { t } from "../i18n";
 import type { LanguageId } from "../types/ekran";
 
@@ -13,6 +13,7 @@ const GOSTERIM: Record<string, string> = {
 
 /** "Control+Shift+Digit4" → ["Ctrl","Shift","4"] */
 export function kisayolGoster(k: string): string[] {
+  if (!k) return [];
   return k.split("+").map((p) => GOSTERIM[p] ?? p.replace(/^Digit/, "").replace(/^Key/, ""));
 }
 
@@ -60,9 +61,17 @@ export const KisayolKutusu: React.FC<Props> = ({ lang, deger, onDegis }) => {
     <div className="ekr-kisayol">
       <div className="ekr-kisayol-satir">
         <span className="ekr-tuslar">
-          {dinle ? <em>{t(lang, "kisayolYakala")}</em> : kisayolGoster(deger).map((p, i) => <kbd key={i}>{p}</kbd>)}
+          {dinle ? <em>{t(lang, "kisayolYakala")}</em>
+            : deger ? kisayolGoster(deger).map((p, i) => <kbd key={i}>{p}</kbd>)
+            : <em>{t(lang, "kisayolKapali")}</em>}
         </span>
         <Dugme simge={Keyboard} onClick={() => { setHata(""); setDinle((d) => !d); }}>{t(lang, "kisayolDegistir")}</Dugme>
+        {deger && (
+          <SimgeDugmesi
+            simge={X} etiket={t(lang, "kisayolTemizle")}
+            onClick={() => { setHata(""); setDinle(false); void onDegis("").catch((err) => setHata(`${t(lang, "kisayolHata")}${String(err)}`)); }}
+          />
+        )}
       </div>
       {hata && <p className="ekr-hata">{hata}</p>}
     </div>

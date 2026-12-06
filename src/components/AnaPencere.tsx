@@ -131,43 +131,59 @@ export const AnaPencere: React.FC<Props> = ({ settings, gecmis, durum, onKaydet,
               giristeBaslat={settings.startAtLogin}
               onGiristeBaslat={(v) => onKaydet({ ...settings, startAtLogin: v })}
               ayarDosyasi={ayarDosyasi}
-              ek={
-                <>
-                  <AyarSatiri etiket={t(lang, "kisayol")} aciklama={durum?.platform === "mac" ? `${t(lang, "kisayolAciklama")} ${t(lang, "kisayolMac")}` : t(lang, "kisayolAciklama")}>
-                    <KisayolKutusu lang={lang} deger={settings.shortcut} onDegis={async (k) => { await setShortcut(k); onYenile(); }} />
-                  </AyarSatiri>
-                  <AyarSatiri etiket={t(lang, "kayitKlasoru")} aciklama={t(lang, "kayitKlasoruAciklama")}>
-                    <div className="ekr-klasor">
-                      <span className="tarus-ayar-mono ekr-klasor-yol" title={settings.saveDir || durum?.varsayilanKlasor}>
-                        {settings.saveDir || durum?.varsayilanKlasor}
-                      </span>
-                      <Dugme onClick={() => void klasorSec()}>{t(lang, "klasorSec")}</Dugme>
-                    </div>
-                  </AyarSatiri>
-                  <AyarSatiri etiket={t(lang, "dosyaAdi")} aciklama={t(lang, "dosyaAdiAciklama")}>
-                    <input
-                      className="ekr-girdi" value={settings.filePattern} aria-label={t(lang, "dosyaAdi")} spellCheck={false}
-                      onChange={(e) => onKaydet({ ...settings, filePattern: e.target.value })}
-                    />
-                  </AyarSatiri>
-                  <AyarSatiri etiket={t(lang, "otomatikKaydet")} aciklama={t(lang, "otomatikKaydetAciklama")}>
-                    <Anahtar acik={settings.autoSave} onDegis={(v) => onKaydet({ ...settings, autoSave: v })} etiket={t(lang, "otomatikKaydet")} />
-                  </AyarSatiri>
-                  <AyarSatiri etiket={t(lang, "kaydetKopyala")} aciklama={t(lang, "kaydetKopyalaAciklama")}>
-                    <Anahtar acik={settings.copyOnSave} onDegis={(v) => onKaydet({ ...settings, copyOnSave: v })} etiket={t(lang, "kaydetKopyala")} />
-                  </AyarSatiri>
-                  <AyarSatiri etiket={t(lang, "gecmisSiniri")} aciklama={t(lang, "gecmisSiniriAciklama")}>
-                    <input
-                      className="ekr-girdi is-sayi" type="number" min={0} max={200} value={settings.historyLimit}
-                      aria-label={t(lang, "gecmisSiniri")}
-                      onChange={(e) => onKaydet({ ...settings, historyLimit: Math.min(200, Math.max(0, Math.floor(Number(e.target.value) || 0))) })}
-                    />
-                  </AyarSatiri>
-                </>
-              }
             />
           }
           ozel={[
+            {
+              id: "cekim", tur: "ekranlar", ad: t(lang, "tabKisayol"),
+              icerik: (
+                <>
+                  <AyarBolumu baslik={t(lang, "bolumKisayollar")}>
+                    <AyarSatiri etiket={t(lang, "kisayol")} aciklama={durum?.platform === "mac" ? `${t(lang, "kisayolAciklama")} ${t(lang, "kisayolMac")}` : t(lang, "kisayolAciklama")}>
+                      <KisayolKutusu lang={lang} deger={settings.shortcut} onDegis={async (k) => { await setShortcut(k, "bolge"); onYenile(); }} />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "kisayolEkran")} aciklama={t(lang, "kisayolEkranAciklama")}>
+                      <KisayolKutusu lang={lang} deger={settings.shortcutFullscreen} onDegis={async (k) => { await setShortcut(k, "ekran"); onYenile(); }} />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "kisayolKopyala")} aciklama={t(lang, "kisayolKopyalaAciklama")}>
+                      <KisayolKutusu lang={lang} deger={settings.shortcutCopyScreen} onDegis={async (k) => { await setShortcut(k, "kopyala"); onYenile(); }} />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "kisayolKaydet")} aciklama={t(lang, "kisayolKaydetAciklama")}>
+                      <KisayolKutusu lang={lang} deger={settings.shortcutSaveScreen} onDegis={async (k) => { await setShortcut(k, "kaydet"); onYenile(); }} />
+                    </AyarSatiri>
+                  </AyarBolumu>
+                  <AyarBolumu baslik={t(lang, "bolumKayit")}>
+                    <AyarSatiri etiket={t(lang, "kayitKlasoru")} aciklama={t(lang, "kayitKlasoruAciklama")}>
+                      <div className="ekr-klasor">
+                        <span className="tarus-ayar-mono ekr-klasor-yol" title={settings.saveDir || durum?.varsayilanKlasor}>
+                          {settings.saveDir || durum?.varsayilanKlasor}
+                        </span>
+                        <Dugme onClick={() => void klasorSec()}>{t(lang, "klasorSec")}</Dugme>
+                      </div>
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "dosyaAdi")} aciklama={t(lang, "dosyaAdiAciklama")}>
+                      <input
+                        className="ekr-girdi" value={settings.filePattern} aria-label={t(lang, "dosyaAdi")} spellCheck={false}
+                        onChange={(e) => onKaydet({ ...settings, filePattern: e.target.value })}
+                      />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "otomatikKaydet")} aciklama={t(lang, "otomatikKaydetAciklama")}>
+                      <Anahtar acik={settings.autoSave} onDegis={(v) => onKaydet({ ...settings, autoSave: v })} etiket={t(lang, "otomatikKaydet")} />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "kaydetKopyala")} aciklama={t(lang, "kaydetKopyalaAciklama")}>
+                      <Anahtar acik={settings.copyOnSave} onDegis={(v) => onKaydet({ ...settings, copyOnSave: v })} etiket={t(lang, "kaydetKopyala")} />
+                    </AyarSatiri>
+                    <AyarSatiri etiket={t(lang, "gecmisSiniri")} aciklama={t(lang, "gecmisSiniriAciklama")}>
+                      <input
+                        className="ekr-girdi is-sayi" type="number" min={0} max={200} value={settings.historyLimit}
+                        aria-label={t(lang, "gecmisSiniri")}
+                        onChange={(e) => onKaydet({ ...settings, historyLimit: Math.min(200, Math.max(0, Math.floor(Number(e.target.value) || 0))) })}
+                      />
+                    </AyarSatiri>
+                  </AyarBolumu>
+                </>
+              )
+            },
             {
               id: "paylasim", tur: "gizlilik", ad: t(lang, "tabPaylasim"),
               icerik: (

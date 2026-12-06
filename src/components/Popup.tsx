@@ -63,10 +63,12 @@ export const Popup: React.FC<Props> = ({ settings, gecmis, durum, yeniSurum, onY
               <Dugme simge={AppWindow} onClick={() => baslat("pencere")}>{t(lang, "modPencere")}</Dugme>
               <Dugme simge={Maximize} onClick={() => baslat("ekran")}>{t(lang, "modEkran")}</Dugme>
             </div>
-            <p className="ekr-ipucu">
-              {t(lang, "kisayolIpucu").split("{k}")[0]}
-              <span className="ekr-tuslar">{kisayolGoster(settings.shortcut).map((p, i) => <kbd key={i}>{p}</kbd>)}</span>
-            </p>
+            {settings.shortcut && (
+              <p className="ekr-ipucu">
+                {t(lang, "kisayolIpucu").split("{k}")[0]}
+                <span className="ekr-tuslar">{kisayolGoster(settings.shortcut).map((p, i) => <kbd key={i}>{p}</kbd>)}</span>
+              </p>
+            )}
           </Kart>
         )}
 

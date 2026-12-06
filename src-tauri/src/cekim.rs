@@ -50,6 +50,36 @@ fn png_kodla(g: &yakala::Goruntu) -> Result<Vec<u8>, String> {
     Ok(cikti)
 }
 
+fn imlec_ekrani_bul(ekranlar: &[yakala::Ekran]) -> usize {
+    yakala::imlec()
+        .and_then(|(cx, cy)| ekranlar.iter().position(|e| cx >= e.x && cx < e.x + e.w && cy >= e.y && cy < e.y + e.h))
+        .or_else(|| ekranlar.iter().position(|e| e.birincil))
+        .unwrap_or(0)
+}
+
+/// Kaplama açmadan imlecin bulunduğu ekranı doğrudan yakalar ve panoya kopyalar veya kaydeder.
+pub fn hizli_ekran(app: &AppHandle, eylem: &str) {
+    let app = app.clone();
+    let eylem = eylem.to_string();
+    std::thread::spawn(move || {
+        if !yakala::izin_var() {
+            yakala::izin_iste();
+            let _ = app.emit("izin-gerekli", ());
+            crate::pencere_goster(&app, Some("gecmis"));
+            return;
+        }
+        let mut ekranlar = yakala::ekranlar();
+        if ekranlar.is_empty() {
+            return;
+        }
+        let idx = imlec_ekrani_bul(&ekranlar);
+        let e = ekranlar.swap_remove(idx);
+        let Ok(g) = yakala::yakala(&e) else { return };
+        let Ok(png) = png_kodla(&g) else { return };
+        let _ = bitir(&app, png, &eylem, idx);
+    });
+}
+
 /// Çekimi başlatır. `kip`: bolge | pencere | ekran. Arka plan iş parçacığında çalışır.
 pub fn baslat(app: &AppHandle, kip: &str) {
     let app = app.clone();
@@ -84,11 +114,7 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
     if ekranlar.is_empty() {
         return Err("ekran bulunamadı".into());
     }
-    let imlec = yakala::imlec();
-    let imlec_ekrani = imlec
-        .and_then(|(cx, cy)| ekranlar.iter().position(|e| cx >= e.x && cx < e.x + e.w && cy >= e.y && cy < e.y + e.h))
-        .or_else(|| ekranlar.iter().position(|e| e.birincil))
-        .unwrap_or(0);
+    let imlec_ekrani = imlec_ekrani_bul(&ekranlar);
 
     // Her ekranı paralel yakala + kodla
     let isler: Vec<_> = ekranlar

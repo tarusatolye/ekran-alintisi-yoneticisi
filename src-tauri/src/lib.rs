@@ -56,35 +56,66 @@ fn update_settings(app: AppHandle, state: State<Uygulama>, settings: EkranAyarla
     out
 }
 
-/// Genel kısayolu değiştirir; kayıt başarısızsa eskisi korunur ve hata döner.
+/// Genel kısayolu değiştirir; boş değer kısayolu kapatır. Kayıt başarısızsa eskisi korunur.
 #[tauri::command]
-fn set_shortcut(app: AppHandle, state: State<Uygulama>, shortcut: String) -> Result<String, String> {
-    let eski = state.cfg.lock().unwrap().settings.shortcut.clone();
-    kisayol_ayarla(&app, &shortcut, &eski)?;
+fn set_shortcut(app: AppHandle, state: State<Uygulama>, action: Option<String>, shortcut: String) -> Result<String, String> {
+    let eylem = action.as_deref().unwrap_or("bolge");
     let mut cfg = state.cfg.lock().unwrap();
-    cfg.settings.shortcut = shortcut.clone();
+    let eski = cfg.settings.clone();
+    let mut yeni = eski.clone();
+    match eylem {
+        "bolge" => yeni.shortcut = shortcut.clone(),
+        "ekran" => yeni.shortcut_fullscreen = shortcut.clone(),
+        "kopyala" => yeni.shortcut_copy_screen = shortcut.clone(),
+        "kaydet" => yeni.shortcut_save_screen = shortcut.clone(),
+        _ => return Err("bilinmeyen kısayol eylemi".into()),
+    }
+    kisayollari_guncelle(&app, &yeni, &eski)?;
+    cfg.settings = yeni;
     save_config(&cfg);
     drop(cfg);
     let _ = app.emit("config-changed", ());
     Ok(shortcut)
 }
 
-fn kisayol_ayarla(app: &AppHandle, yeni: &str, eski: &str) -> Result<(), String> {
+fn kisayol_listesi(s: &EkranAyarlari) -> [&str; 4] {
+    [&s.shortcut, &s.shortcut_fullscreen, &s.shortcut_copy_screen, &s.shortcut_save_screen]
+}
+
+fn kisayollari_guncelle(app: &AppHandle, yeni: &EkranAyarlari, eski: &EkranAyarlari) -> Result<(), String> {
     let gs = app.global_shortcut();
-    let sc: Shortcut = yeni.parse().map_err(|e| format!("geçersiz kısayol: {e}"))?;
-    let eski_sc = eski.parse::<Shortcut>().ok();
-    if let Some(o) = eski_sc {
-        let _ = gs.unregister(o);
+    let mut parsed: Vec<Shortcut> = Vec::new();
+    for s in kisayol_listesi(yeni) {
+        if s.trim().is_empty() {
+            continue;
+        }
+        let sc: Shortcut = s.parse().map_err(|e| format!("geçersiz kısayol: {e}"))?;
+        if parsed.contains(&sc) {
+            return Err("bu kısayol başka bir eyleme atanmış".into());
+        }
+        parsed.push(sc);
     }
-    match gs.register(sc) {
-        Ok(()) => Ok(()),
-        Err(e) => {
-            if let Some(o) = eski_sc {
-                let _ = gs.register(o);
-            }
-            Err(format!("kısayol kaydedilemedi (başka bir uygulama kullanıyor olabilir): {e}"))
+    for s in kisayol_listesi(eski) {
+        if let Ok(sc) = s.parse::<Shortcut>() {
+            let _ = gs.unregister(sc);
         }
     }
+    let mut kayitli: Vec<Shortcut> = Vec::new();
+    for sc in parsed {
+        if let Err(e) = gs.register(sc) {
+            for r in kayitli {
+                let _ = gs.unregister(r);
+            }
+            for s in kisayol_listesi(eski) {
+                if let Ok(old_sc) = s.parse::<Shortcut>() {
+                    let _ = gs.register(old_sc);
+                }
+            }
+            return Err(format!("kısayol kaydedilemedi (başka bir uygulama kullanıyor olabilir): {e}"));
+        }
+        kayitli.push(sc);
+    }
+    Ok(())
 }
 
 /// Yalnız https:// adreslerini sistemin varsayılan tarayıcısında açar (kabuk çağrısı yok).
@@ -458,16 +489,27 @@ fn tepsi_ikonu() -> &'static [u8] {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let baslangic = load_config();
-    let kisayol = baslangic.settings.shortcut.clone();
+    let baslangic_ayar = baslangic.settings.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _sc, olay| {
-                    if olay.state() == ShortcutState::Pressed {
+                .with_handler(|app, sc, olay| {
+                    if olay.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let s = app.state::<Uygulama>().cfg.lock().unwrap().settings.clone();
+                    let matches = |k: &str| k.parse::<Shortcut>().map(|p| p == *sc).unwrap_or(false);
+                    if matches(&s.shortcut) {
                         cekim::baslat(app, "bolge");
+                    } else if matches(&s.shortcut_fullscreen) {
+                        cekim::baslat(app, "ekran");
+                    } else if matches(&s.shortcut_copy_screen) {
+                        cekim::hizli_ekran(app, "kopyala");
+                    } else if matches(&s.shortcut_save_screen) {
+                        cekim::hizli_ekran(app, "kaydet");
                     }
                 })
                 .build(),
@@ -523,8 +565,13 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Genel kısayol; kayıt hatası kullanıcıyı durdurmaz (Ayarlar'da düzeltilir).
-            if let Err(e) = kisayol_ayarla(app.handle(), &kisayol, "") {
+            // Genel kısayollar; kayıt hatası kullanıcıyı durdurmaz (Ayarlar'da düzeltilir).
+            let bos = EkranAyarlari {
+                shortcut: String::new(), shortcut_fullscreen: String::new(),
+                shortcut_copy_screen: String::new(), shortcut_save_screen: String::new(),
+                ..baslangic_ayar.clone()
+            };
+            if let Err(e) = kisayollari_guncelle(app.handle(), &baslangic_ayar, &bos) {
                 eprintln!("{e}");
             }
             // `--baslat=<bolge|pencere|ekran>`: açılışta çekimi hemen başlatır (komut satırı / sınama).

@@ -9,6 +9,9 @@ export interface EkranAyarlari {
   autoUpdateCheck: boolean;
   lastUpdateCheck: number;
   shortcut: string;
+  shortcutFullscreen: string;
+  shortcutCopyScreen: string;
+  shortcutSaveScreen: string;
   saveDir: string;
   filePattern: string;
   autoSave: boolean;
