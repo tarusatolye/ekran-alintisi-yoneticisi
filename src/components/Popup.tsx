@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import logoUrl from "../assets/ekran-goruntusu-yoneticisi.svg";
+import logoUrl from "../assets/ekran-alintisi-yoneticisi.svg";
 import { AppWindow, Crop, Maximize, ShieldAlert, Settings } from "lucide-react";
 import { cekimBaslat, izinAyarlariAc, openSettings, resizePopup } from "../api/tauri";
 import { t } from "../i18n";

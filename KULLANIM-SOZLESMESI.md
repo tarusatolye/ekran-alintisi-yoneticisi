@@ -1,11 +1,11 @@
-# Ekran Görüntüsü Yöneticisi Kullanım Sözleşmesi ve Sorumluluk Reddi
+# Ekran Alıntısı Yöneticisi Kullanım Sözleşmesi ve Sorumluluk Reddi
 
 Sürüm: 0.1.0 · Son güncelleme: 06.12.2026 · Yayımlayan: tarusatolye (Tarus) · İletişim: yazilim@tarus.tr
 
 > Bu metin bir taslaktır ve hukuki tavsiye değildir. Yayımlamadan önce bir avukata incelettirmeniz önerilir.
 
 ## 1. Kabul
-Ekran Görüntüsü Yöneticisi uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kullanarak bu sözleşmeyi kabul etmiş olursunuz. Kabul etmiyorsanız Uygulamayı kullanmayın ve kaldırın.
+Ekran Alıntısı Yöneticisi uygulamasını (bundan sonra "Uygulama") indirerek, kurarak veya kullanarak bu sözleşmeyi kabul etmiş olursunuz. Kabul etmiyorsanız Uygulamayı kullanmayın ve kaldırın.
 
 ## 2. Lisans ve Kullanım Hakkı
 - Uygulama, depodaki `LICENSE` dosyasında belirtilen lisans koşullarıyla sunulur. Bu sözleşme ile `LICENSE` arasında çelişki olursa `LICENSE` geçerlidir.
@@ -13,7 +13,7 @@ Ekran Görüntüsü Yöneticisi uygulamasını (bundan sonra "Uygulama") indirer
 - "Tarus" adı, logosu ve imzası tarusatolye'ye aittir; izinsiz başkasına ait gibi kullanılamaz.
 
 ## 3. Uygulamaya Özgü Uyarılar
-- Ekran Görüntüsü Yöneticisi ekranınızın görüntüsünü yakalar; yakalanan görüntüde parola, kişisel veri, gizli belge veya üçüncü kişilere ait içerik bulunabilir. Çekimleri paylaşmadan önce gözden geçirmek sizin sorumluluğunuzdadır.
+- Ekran Alıntısı Yöneticisi ekranınızın görüntüsünü yakalar; yakalanan görüntüde parola, kişisel veri, gizli belge veya üçüncü kişilere ait içerik bulunabilir. Çekimleri paylaşmadan önce gözden geçirmek sizin sorumluluğunuzdadır.
 - Uygulama, ekran kaydı iznini işletim sisteminden ister; izni siz verirsiniz ve istediğiniz zaman geri alabilirsiniz.
 - Bulanıklaştırma/piksellendirme araçları görsel gizleme içindir; çok küçük metinlerde veya zayıf efektlerde içeriğin kurtarılabilir kalacağı varsayımıyla hassas bilgiyi kırpmayı tercih edin.
 - Çekimleri başkalarının izni olmadan, hukuka aykırı biçimde (ör. özel görüşmeler, telif korumalı içerik) yakalamayın ve yaymayın; bundan doğan sorumluluk kullanıcıya aittir.

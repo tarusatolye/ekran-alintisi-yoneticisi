@@ -217,7 +217,7 @@ fn simdi_ms() -> u64 {
 fn dosya_adi_temizle(ad: &str) -> String {
     let t: String = ad.chars().map(|c| if "/\\:*?\"<>|".contains(c) || c.is_control() { '-' } else { c }).collect();
     let t = t.trim().trim_matches('.').to_string();
-    if t.is_empty() { "Ekran Görüntüsü".into() } else { t }
+    if t.is_empty() { "Ekran Alıntısı".into() } else { t }
 }
 
 /// Kalıbı açar: {tarih} → 2026-12-06, {saat} → 14.05.09, {sira} → 001, {ekran} → ekran numarası.

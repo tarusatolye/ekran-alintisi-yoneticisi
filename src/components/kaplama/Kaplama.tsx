@@ -335,14 +335,22 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   };
 
   // ---------------------------------------------------------------- araç çubuğu konumu
+  // Lightshot düzeni: çizim araçları seçimin yanında dikey çubuk, eylemler seçimin altında yatay çubuk.
   const arac_konumu = useMemo(() => {
     if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
-    const YUKSEKLIK = 96, GENISLIK = 560, bosluk = 10;
-    let y = secim.y + secim.h + bosluk;
-    if (y + YUKSEKLIK > bilgi.yukseklik) y = secim.y - YUKSEKLIK - bosluk;
-    if (y < 0) y = Math.max(bosluk, bilgi.yukseklik - YUKSEKLIK - bosluk * 3);
-    const x = sinirla(secim.x + secim.w - GENISLIK, bosluk, Math.max(bosluk, bilgi.genislik - GENISLIK - bosluk));
-    return { x, y };
+    const bosluk = 8;
+    const DIKEY_G = 76, DIKEY_Y = 420, YATAY_G = 180, YATAY_Y = 44;
+    // yatay: seçimin altı, sağa hizalı; sığmazsa üstü
+    let yy = secim.y + secim.h + bosluk;
+    if (yy + YATAY_Y > bilgi.yukseklik) yy = secim.y - YATAY_Y - bosluk;
+    if (yy < 0) yy = Math.max(bosluk, bilgi.yukseklik - YATAY_Y - bosluk);
+    const yx = sinirla(secim.x + secim.w - YATAY_G, bosluk, Math.max(bosluk, bilgi.genislik - YATAY_G - bosluk));
+    // dikey: seçimin sağı; sığmazsa solu; o da olmazsa seçimin içinde sağ kenar
+    let dx = secim.x + secim.w + bosluk;
+    if (dx + DIKEY_G > bilgi.genislik) dx = secim.x - DIKEY_G - bosluk;
+    if (dx < 0) dx = Math.max(bosluk, secim.x + secim.w - DIKEY_G - bosluk);
+    const dy = sinirla(secim.y, bosluk, Math.max(bosluk, bilgi.yukseklik - DIKEY_Y - bosluk));
+    return { yatay: { x: yx, y: yy }, dikey: { x: dx, y: dy } };
   }, [secim, bilgi, surukleme]);
 
   const boyutEtiketi = secim ? `${Math.round(secim.w * olcek())} × ${Math.round(secim.h * olcek())}` : "";
@@ -391,27 +399,17 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
       )}
 
       {arac_konumu && (
-        <div className="kp-arac" style={{ left: arac_konumu.x, top: arac_konumu.y }}>
-          <div className="kp-satir">
-            <div className="kp-grup">
+        <>
+          <div className="kp-arac is-dikey" style={{ left: arac_konumu.dikey.x, top: arac_konumu.dikey.y }}>
+            <div className="kp-izgara">
               <Dugme simge={MousePointer2} ad={t(lang, "araBolge")} aktif={arac === null} onClick={() => setArac(null)} />
               {ARACLAR.map((a) => (
                 <Dugme key={a.id} simge={a.simge} ad={t(lang, a.ad)} aktif={arac === a.id} onClick={() => setArac(a.id)} />
               ))}
-            </div>
-            <div className="kp-grup">
               <Dugme simge={Undo2} ad={t(lang, "geriAl")} devreDisi={nesneler.length === 0} onClick={geriAl} />
               <Dugme simge={Redo2} ad={t(lang, "yinele")} devreDisi={yinele.length === 0} onClick={yineleFn} />
             </div>
-            <div className="kp-grup kp-sag">
-              {settings.shareEnabled && <Dugme simge={Share2} ad={t(lang, "paylas")} onClick={() => void bitir("paylas")} />}
-              <Dugme simge={Copy} ad={t(lang, "kopyala")} onClick={() => void bitir("kopyala")} />
-              <Dugme simge={Download} ad={t(lang, "kaydet")} onClick={() => void bitir("kaydet")} />
-              <Dugme simge={X} ad={t(lang, "kapat")} onClick={() => void cekimIptal()} />
-            </div>
-          </div>
-          <div className="kp-satir">
-            <div className="kp-grup" role="group" aria-label={t(lang, "renk")}>
+            <div className="kp-izgara is-renk" role="group" aria-label={t(lang, "renk")}>
               {RENKLER.map((r) => (
                 <button key={r} type="button" title={r} aria-label={r} aria-pressed={r === renk}
                   className={`kp-renk${r === renk ? " is-aktif" : ""}`} style={{ background: r }} onClick={() => setRenk(r)} />
@@ -426,7 +424,13 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
               ))}
             </div>
           </div>
-        </div>
+          <div className="kp-arac is-yatay" style={{ left: arac_konumu.yatay.x, top: arac_konumu.yatay.y }}>
+            {settings.shareEnabled && <Dugme simge={Share2} ad={t(lang, "paylas")} onClick={() => void bitir("paylas")} />}
+            <Dugme simge={Copy} ad={t(lang, "kopyala")} onClick={() => void bitir("kopyala")} />
+            <Dugme simge={Download} ad={t(lang, "kaydet")} onClick={() => void bitir("kaydet")} />
+            <Dugme simge={X} ad={t(lang, "kapat")} onClick={() => void cekimIptal()} />
+          </div>
+        </>
       )}
 
       {bildirim && (

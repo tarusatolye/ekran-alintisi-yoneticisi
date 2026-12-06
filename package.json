@@ -1,8 +1,8 @@
 {
-  "name": "ekran-goruntusu-yoneticisi",
+  "name": "ekran-alintisi-yoneticisi",
   "private": true,
   "version": "0.1.0",
-  "description": "Ekran Görüntüsü Yöneticisi — bölge seç, işaretle, kopyala veya kaydet (macOS + Windows tepsi uygulaması)",
+  "description": "Ekran Alıntısı Yöneticisi — bölge seç, işaretle, kopyala veya kaydet (macOS + Windows tepsi uygulaması)",
   "author": "Tarus <yazilim@tarus.tr>",
   "type": "module",
   "scripts": {

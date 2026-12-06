@@ -1,12 +1,12 @@
 [package]
-name = "ekran-goruntusu-yoneticisi"
+name = "ekran-alintisi-yoneticisi"
 version = "0.1.0"
-description = "Ekran Görüntüsü Yöneticisi - bölge seç, işaretle, kopyala veya kaydet"
+description = "Ekran Alıntısı Yöneticisi - bölge seç, işaretle, kopyala veya kaydet"
 authors = ["Tarus <yazilim@tarus.tr>"]
 edition = "2021"
 
 [lib]
-name = "ekran_goruntusu_yoneticisi_lib"
+name = "ekran_alintisi_yoneticisi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]

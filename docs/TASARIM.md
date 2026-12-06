@@ -1,4 +1,4 @@
-# Ekran Görüntüsü Yöneticisi — tasarım notu
+# Ekran Alıntısı Yöneticisi — tasarım notu
 
 Durum: ilk sürüm (0.1.0), 2026-12-06. Masaüstü standardı: `tarus/MASAUSTU-UYGULAMA-STANDARDI.md`. Altıncı tarus masaüstü uygulaması (Monitör, Ses, Batarya, İndirme, Sıkıştırma'dan sonra).
 
@@ -34,10 +34,10 @@ Ok, çizgi, dikdörtgen, vurgu (fosforlu), serbest çizim, metin, bulanıklaşt�
 
 ### Ayarlar
 Tema (kit) · Genel (Dil, Girişte Başlat, Kısayol, Kayıt klasörü, Dosya adı kalıbı, Otomatik kaydet, Çekimden sonra kopyala, Geçmiş sınırı) · Paylaşım (varsayılan **kapalı**; adres alanı) · Hakkında (kit).
-Dosya adı kalıbı: `{tarih}`, `{saat}`, `{sira}`, `{ekran}` → varsayılan `Ekran Görüntüsü {tarih} {saat}`.
+Dosya adı kalıbı: `{tarih}`, `{saat}`, `{sira}`, `{ekran}` → varsayılan `Ekran Alıntısı {tarih} {saat}`.
 
 ## 3. Marka
-Anahtar `ekran-goruntusu-yoneticisi`, ad «tarus Ekran Görüntüsü Yöneticisi», glif lucide `crop`, renk **#DB2777** (gül, **öneri; kullanıcı onayı bekliyor** — mevcut ürünlerle (mavi/amber/yeşil/kırmızı Posta #dc2626) karışmaması için pembe-mor ailesi). Pafta numarası: 08 / EKRAN.
+Anahtar `ekran-alintisi-yoneticisi`, ad «tarus Ekran Alıntısı Yöneticisi», glif lucide `crop`, renk **#DB2777** (gül, **öneri; kullanıcı onayı bekliyor** — mevcut ürünlerle (mavi/amber/yeşil/kırmızı Posta #dc2626) karışmaması için pembe-mor ailesi). Pafta numarası: 08 / EKRAN.
 
 ## 4. Riskler
 1. **Ekran kaydı izni (macOS 10.15+).** İzin, kodu çalıştıran *ana yürütülebilir* için verilir. Geliştirme derlemesi (ad-hoc imza) her derlemede yeni kimlik alır; TCC kaydı sıfırlanır → her derlemede yeniden izin gerekir. Developer ID ile imzalı sürümde kalıcıdır. İzin yokken `CGDisplayCreateImage` hata vermez, **yalnız duvar kağıdı/boş masaüstü döner**; bu yüzden her çekimden önce `CGPreflightScreenCaptureAccess` denetlenir, yoksa `CGRequestScreenCaptureAccess` + Ayarlar'da açma yönlendirmesi gösterilir. İzin verildikten sonra uygulamanın yeniden başlatılması gerekebilir (sistem davranışı), arayüz bunu söyler.
@@ -60,3 +60,8 @@ Anahtar `ekran-goruntusu-yoneticisi`, ad «tarus Ekran Görüntüsü Yöneticisi
 ## 7. Doğrulama durumu (macOS, 2026-12-06)
 Doğrulandı: `tsc --noEmit`, `cargo check` temiz; `--probe`/`--self-test` (2 ekran, izin var); kaplama iki monitörde menü çubuğunun üstünde; dikdörtgen/ok/vurgu/metin/kalem/bulanıklaştırma canlı ve çıktı PNG'sinde; kopyala (panoda PNG), kaydet (dosya + geçmiş); açılır pencere, Son Çekimler, Ayarlar (Tema/Genel/Paylaşım), Hakkında; sürüm `.app` derlemesi (imzalı, notarize edilmemiş).
 Doğrulanmadı: gerçek fare sürükleme/klavye, gerçek kısayol basışı, izin-yok akışı (yalnız mantık), paylaşım yüklemesi, kısayol çakışması, **Windows'un tamamı**.
+
+## 8. Ad ve arayüz kararları (2026-12-06)
+- Ürün adı **Ekran Alıntısı Yöneticisi** (kısa ad «Ekran Alıntısı»); marka anahtarı `ekran-alintisi-yoneticisi`; varsayılan kayıt klasörü `~/Pictures/Ekran Alıntıları`, dosya adı kalıbı `Ekran Alıntısı {tarih} {saat}`.
+- Seçim alanı Lightshot gibi iki tonlu **sabit kesikli** çerçeve (beyaz zemin + siyah kesik), küçük kare tutamaklar, boyut etiketi seçimin üstünde. Anotasyon «dikdörtgen» aracı düz çerçeve, varsayılan kırmızı.
+- Araç düzeni Lightshot gibi: çizim araçları/renk/kalınlık seçimin yanında dikey çubuk, kopyala/kaydet/kapat seçimin altında yatay çubuk.

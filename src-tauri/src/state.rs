@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-pub const URUN: &str = "Ekran Görüntüsü Yöneticisi";
+pub const URUN: &str = "Ekran Alıntısı Yöneticisi";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,7 +19,7 @@ pub struct EkranAyarlari {
     /// Genel kısayol (global-shortcut biçimi, ör. "Control+Shift+4", "PrintScreen").
     #[serde(default = "varsayilan_kisayol")]
     pub shortcut: String,
-    /// Kayıt klasörü; boşsa Resimler/Ekran Görüntüleri.
+    /// Kayıt klasörü; boşsa Resimler/Ekran Alıntıları.
     #[serde(default)]
     pub save_dir: String,
     /// Dosya adı kalıbı: {tarih} {saat} {sira} {ekran}.
@@ -48,7 +48,7 @@ pub fn varsayilan_kisayol() -> String {
     if cfg!(target_os = "windows") { "PrintScreen".into() } else { "Control+Shift+4".into() }
 }
 fn varsayilan_kalip() -> String {
-    "Ekran Görüntüsü {tarih} {saat}".into()
+    "Ekran Alıntısı {tarih} {saat}".into()
 }
 fn varsayilan_gecmis() -> u32 {
     30
@@ -109,9 +109,9 @@ fn veri_dizini() -> PathBuf {
         return PathBuf::from(home).join("Library").join("Application Support").join(URUN);
     }
     if let Ok(home) = std::env::var("HOME") {
-        return PathBuf::from(home).join(".config").join("ekran-goruntusu-yoneticisi");
+        return PathBuf::from(home).join(".config").join("ekran-alintisi-yoneticisi");
     }
-    PathBuf::from("ekran-goruntusu-yoneticisi-veri")
+    PathBuf::from("ekran-alintisi-yoneticisi-veri")
 }
 
 pub fn config_path() -> PathBuf {
@@ -122,13 +122,13 @@ pub fn gecmis_dizini() -> PathBuf {
     veri_dizini().join("gecmis")
 }
 
-/// Kayıt klasörü: ayar boşsa Resimler/Ekran Görüntüleri.
+/// Kayıt klasörü: ayar boşsa Resimler/Ekran Alıntıları.
 pub fn kayit_dizini(ayar: &EkranAyarlari) -> PathBuf {
     if !ayar.save_dir.trim().is_empty() {
         return PathBuf::from(ayar.save_dir.trim());
     }
     let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_default();
-    PathBuf::from(home).join("Pictures").join("Ekran Görüntüleri")
+    PathBuf::from(home).join("Pictures").join("Ekran Alıntıları")
 }
 
 pub fn load_config() -> EkranYapilandirma {
@@ -160,7 +160,7 @@ pub fn apply_windows_startup(enabled: bool) {
         let sub: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
             .encode_utf16()
             .collect();
-        let val_name: Vec<u16> = "Ekran Görüntüsü Yöneticisi\0".encode_utf16().collect();
+        let val_name: Vec<u16> = "Ekran Alıntısı Yöneticisi\0".encode_utf16().collect();
         let mut hkey = HKEY::default();
         unsafe {
             if RegOpenKeyExW(
@@ -201,12 +201,12 @@ pub fn apply_windows_startup(enabled: bool) {
         // Login item via a per-user LaunchAgent.
         if let Some(home) = std::env::var_os("HOME") {
             let dir = std::path::Path::new(&home).join("Library/LaunchAgents");
-            let plist = dir.join("tr.tarus.ekran-goruntusu-yoneticisi.plist");
+            let plist = dir.join("tr.tarus.ekran-alintisi-yoneticisi.plist");
             if enabled {
                 if let Ok(exe) = std::env::current_exe() {
                     let _ = std::fs::create_dir_all(&dir);
                     let body = format!(
-                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>tr.tarus.ekran-goruntusu-yoneticisi</string>\n<key>ProgramArguments</key><array><string>{}</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n",
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n<key>Label</key><string>tr.tarus.ekran-alintisi-yoneticisi</string>\n<key>ProgramArguments</key><array><string>{}</string></array>\n<key>RunAtLoad</key><true/>\n</dict></plist>\n",
                         exe.to_string_lossy()
                     );
                     let _ = std::fs::write(&plist, body);

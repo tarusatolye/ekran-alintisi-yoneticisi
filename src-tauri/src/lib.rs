@@ -371,7 +371,7 @@ pub fn probe_cli() {
     let cfg = load_config();
     let e = yakala::ekranlar();
     println!(
-        "Ekran Görüntüsü Yöneticisi {} | Platform={} | EkranKaydıİzni={} | Kısayol={} | Ekran={} | Geçmiş={}",
+        "Ekran Alıntısı Yöneticisi {} | Platform={} | EkranKaydıİzni={} | Kısayol={} | Ekran={} | Geçmiş={}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         yakala::izin_var(),
@@ -412,7 +412,7 @@ pub fn self_test_cli() -> i32 {
 
 pub fn help_cli() {
     println!(
-        "Ekran Görüntüsü Yöneticisi {}\n\nKullanım: ekran-goruntusu-yoneticisi [SEÇENEK]\n  --probe      Ekranları, izni ve ayarları yazar (yalnız okur)\n  --self-test  Ekranı yakalayıp bellekte kodlar (diske yazmaz)\n  --baslat=KİP Açılışta çekimi başlatır (bolge | pencere | ekran)\n  --goster=SAYFA Açılışta popup | gecmis | ayarlar | hakkinda açar\n  --help       Bu yardımı yazar",
+        "Ekran Alıntısı Yöneticisi {}\n\nKullanım: ekran-alintisi-yoneticisi [SEÇENEK]\n  --probe      Ekranları, izni ve ayarları yazar (yalnız okur)\n  --self-test  Ekranı yakalayıp bellekte kodlar (diske yazmaz)\n  --baslat=KİP Açılışta çekimi başlatır (bolge | pencere | ekran)\n  --goster=SAYFA Açılışta popup | gecmis | ayarlar | hakkinda açar\n  --help       Bu yardımı yazar",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -490,7 +490,7 @@ pub fn run() {
             let mut tray_builder = TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .tooltip("Ekran Görüntüsü Yöneticisi");
+                .tooltip("Ekran Alıntısı Yöneticisi");
             if let Ok(img) = tauri::image::Image::from_bytes(tepsi_ikonu()) {
                 #[cfg(target_os = "macos")]
                 {
@@ -587,7 +587,7 @@ pub fn run() {
             open_settings
         ])
         .build(tauri::generate_context!())
-        .expect("error while building ekran-goruntusu-yoneticisi")
+        .expect("error while building ekran-alintisi-yoneticisi")
         .run(|handle, event| {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {

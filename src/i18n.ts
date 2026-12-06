@@ -1,9 +1,9 @@
 import type { LanguageId } from "./types/ekran";
 
 const TR: Record<string, string> = {
-  appTitle: "Ekran Görüntüsü Yöneticisi",
+  appTitle: "Ekran Alıntısı Yöneticisi",
   aboutDesc:
-    "Ekran Görüntüsü Yöneticisi; macOS ve Windows için genel kısayolla bölge seçip işaretleyen, panoya kopyalayan ya da kaydeden hafif bir ekran görüntüsü aracıdır.",
+    "Ekran Alıntısı Yöneticisi; macOS ve Windows için genel kısayolla bölge seçip işaretleyen, panoya kopyalayan ya da kaydeden hafif bir ekran alıntısı aracıdır.",
   navGecmis: "Son Çekimler",
   openSettings: "Ayarlar",
   updateBanner: "Yeni sürüm: {v}",
@@ -76,9 +76,9 @@ const TR: Record<string, string> = {
 };
 
 const EN: Record<string, string> = {
-  appTitle: "Ekran Görüntüsü Yöneticisi",
+  appTitle: "Ekran Alıntısı Yöneticisi",
   aboutDesc:
-    "Ekran Görüntüsü Yöneticisi is a lightweight screenshot tool for macOS and Windows: select a region with a global shortcut, annotate it, then copy or save.",
+    "Ekran Alıntısı Yöneticisi is a lightweight screenshot tool for macOS and Windows: select a region with a global shortcut, annotate it, then copy or save.",
   navGecmis: "Recent Captures",
   openSettings: "Settings",
   updateBanner: "New version: {v}",
