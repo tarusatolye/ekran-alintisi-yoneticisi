@@ -384,7 +384,7 @@ fn protokol(app: &AppHandle, istek: &tauri::http::Request<Vec<u8>>) -> tauri::ht
         ["c", c, m] => {
             let (Ok(c), Ok(m)) = (c.parse::<u64>(), m.parse::<usize>()) else { return yanit(400, "text/plain", vec![]) };
             match cekim::kaplama_png(app, c, m) {
-                Some(png) => yanit(200, "image/png", (*png).clone()),
+                Some(bmp) => yanit(200, "image/bmp", (*bmp).clone()),
                 None => yanit(404, "text/plain", vec![]),
             }
         }

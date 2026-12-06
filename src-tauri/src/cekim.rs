@@ -50,6 +50,34 @@ fn png_kodla(g: &yakala::Goruntu) -> Result<Vec<u8>, String> {
     Ok(cikti)
 }
 
+/// Kaplama önizlemesi için sıkıştırmasız 32-bit BGRA BMP (zlib gecikmesi sıfır).
+fn bmp_kodla(g: &yakala::Goruntu) -> Vec<u8> {
+    let w = g.genislik;
+    let h = g.yukseklik;
+    let pixel_bytes = (w as usize) * (h as usize) * 4;
+    let total = 54 + pixel_bytes;
+    let mut out = Vec::with_capacity(total);
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&(total as u32).to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&54u32.to_le_bytes());
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&(w as i32).to_le_bytes());
+    out.extend_from_slice(&(-(h as i32)).to_le_bytes()); // top-down
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&(pixel_bytes as u32).to_le_bytes());
+    out.extend_from_slice(&[0u8; 16]);
+    for px in g.rgba.chunks_exact(4) {
+        out.push(px[2]);
+        out.push(px[1]);
+        out.push(px[0]);
+        out.push(px[3]);
+    }
+    out
+}
+
 fn imlec_ekrani_bul(ekranlar: &[yakala::Ekran]) -> usize {
     yakala::imlec()
         .and_then(|(cx, cy)| ekranlar.iter().position(|e| cx >= e.x && cx < e.x + e.w && cy >= e.y && cy < e.y + e.h))
@@ -123,8 +151,8 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
         .map(|e| {
             std::thread::spawn(move || -> Result<EkranCekimi, String> {
                 let g = yakala::yakala(&e)?;
-                let png = png_kodla(&g)?;
-                Ok(EkranCekimi { ekran: e, genislik: g.genislik, yukseklik: g.yukseklik, png: Arc::new(png) })
+                let bmp = bmp_kodla(&g);
+                Ok(EkranCekimi { ekran: e, genislik: g.genislik, yukseklik: g.yukseklik, png: Arc::new(bmp) })
             })
         })
         .collect();
@@ -137,7 +165,12 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
     let ekran_listesi: Vec<yakala::Ekran> = cekilen.iter().map(|c| c.ekran.clone()).collect();
     *uyg.cekim.lock().unwrap() = Some(AktifCekim { id, kip: kip.to_string(), ekranlar: cekilen, imlec_ekrani });
 
-    for (i, e) in ekran_listesi.iter().enumerate() {
+    let mut siralar: Vec<usize> = (0..ekran_listesi.len()).collect();
+    if let Some(pos) = siralar.iter().position(|&idx| idx == imlec_ekrani) {
+        siralar.swap(0, pos);
+    }
+    for i in siralar {
+        let e = &ekran_listesi[i];
         let mut url = format!("index.html?view=kaplama&c={id}&m={i}");
         // Sınama kancası (yalnız geliştirme): EKRAN_TEST="x,y,w,h" seçimi ve örnek işaretleri hazır getirir,
         // EKRAN_TEST_EYLEM=kopyala|kaydet bitirmeyi otomatik çalıştırır. Üretimde ayarlanmaz.
