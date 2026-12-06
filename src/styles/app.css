@@ -93,7 +93,7 @@ p { margin: 0; }
 .kp-secim { position: absolute; pointer-events: none; }
 /* İki tonlu kesikli seçim çerçevesi: 6px beyaz / 6px siyah net çizgiler (her zeminde okunur). */
 .kp-secim::before {
-  content: ""; position: absolute; inset: calc(var(--ayar-cizgi) * -2); pointer-events: none;
+  content: ""; position: absolute; inset: calc(var(--sp-1) / -2); pointer-events: none;
   background-image:
     linear-gradient(90deg, var(--veri-kaplama-acik) 50%, var(--veri-kaplama-koyu) 50%),
     linear-gradient(90deg, var(--veri-kaplama-acik) 50%, var(--veri-kaplama-koyu) 50%),
@@ -101,17 +101,17 @@ p { margin: 0; }
     linear-gradient(0deg, var(--veri-kaplama-acik) 50%, var(--veri-kaplama-koyu) 50%);
   background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
   background-size:
-    var(--sp-3) calc(var(--ayar-cizgi) * 2),
-    var(--sp-3) calc(var(--ayar-cizgi) * 2),
-    calc(var(--ayar-cizgi) * 2) var(--sp-3),
-    calc(var(--ayar-cizgi) * 2) var(--sp-3);
+    var(--sp-3) calc(var(--sp-1) / 2),
+    var(--sp-3) calc(var(--sp-1) / 2),
+    calc(var(--sp-1) / 2) var(--sp-3),
+    calc(var(--sp-1) / 2) var(--sp-3);
   background-position: 0 0, 0 100%, 0 0, 100% 0;
 }
 .kp-secim.is-pencere { background: var(--veri-kaplama-pencere); }
 .kp-tuval { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .kp-tutamac {
   position: absolute; width: var(--sp-2); height: var(--sp-2); transform: translate(-50%, -50%);
-  background: var(--veri-kaplama-acik); border: var(--ayar-cizgi) solid var(--veri-kaplama-koyu); border-radius: 0; pointer-events: none;
+  background: var(--veri-kaplama-acik); border: calc(var(--sp-1) / 4) solid var(--veri-kaplama-koyu); border-radius: 0; pointer-events: none;
 }
 .kp-boyut {
   position: absolute; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); color: var(--veri-kaplama-acik);

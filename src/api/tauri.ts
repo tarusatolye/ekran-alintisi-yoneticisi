@@ -27,12 +27,24 @@ export async function openExternal(url: string): Promise<void> {
   await invoke("open_external", { url });
 }
 
-export const cekimBaslat = (kip: CekimKipi) => invoke<void>("cekim_baslat", { kip });
-export const cekimBilgi = (cekim: number, idx: number) => invoke<CekimBilgisi>("cekim_bilgi", { cekim, idx });
-export const kaplamaGoster = (odak: boolean) => invoke<void>("kaplama_goster", { odak });
-export const cekimIptal = () => invoke<void>("cekim_iptal");
+export const cekimBaslat = (kip: CekimKipi) => (isTauriRuntime() ? invoke<void>("cekim_baslat", { kip }) : Promise.resolve());
+export const cekimBilgi = (cekim: number, idx: number) =>
+  isTauriRuntime()
+    ? invoke<CekimBilgisi>("cekim_bilgi", { cekim, idx })
+    : Promise.resolve<CekimBilgisi>({
+        kip: "bolge",
+        genislik: window.innerWidth,
+        yukseklik: window.innerHeight,
+        olcek: window.devicePixelRatio || 1,
+        imlecBurada: true,
+        pencereler: [],
+      });
+export const kaplamaGoster = (odak: boolean) => (isTauriRuntime() ? invoke<void>("kaplama_goster", { odak }) : Promise.resolve());
+export const cekimIptal = () => (isTauriRuntime() ? invoke<void>("cekim_iptal") : Promise.resolve());
 export const cekimBitir = (png: Uint8Array, eylem: "kopyala" | "kaydet" | "paylas", ekran: number) =>
-  invoke<BitisSonucu>("cekim_bitir", png, { headers: { eylem, ekran: String(ekran) } });
+  isTauriRuntime()
+    ? invoke<BitisSonucu>("cekim_bitir", png, { headers: { eylem, ekran: String(ekran) } })
+    : Promise.resolve<BitisSonucu>({ mesaj: "Önizlemede tamamlandı" });
 
 export const gecmisGetir = () => (isTauriRuntime() ? invoke<GecmisOgesi[]>("gecmis_getir") : Promise.resolve<GecmisOgesi[]>([]));
 export const gecmisSil = (id: string) => invoke<void>("gecmis_sil", { id });
@@ -46,7 +58,7 @@ export const openSettings = () => (isTauriRuntime() ? invoke<void>("open_setting
 
 /** Özel `ekran://` protokolü adresi (Windows'ta http://ekran.localhost/...). */
 export const ekranAdresi = (yol: string) =>
-  /windows/i.test(navigator.userAgent) ? `http://ekran.localhost/${yol}` : `ekran://localhost/${yol}`;
+  !isTauriRuntime() ? "./onizleme.svg" : /windows/i.test(navigator.userAgent) ? `http://ekran.localhost/${yol}` : `ekran://localhost/${yol}`;
 
 export async function onEventPayload<T>(name: string, cb: (payload: T) => void): Promise<UnlistenFn> {
   if (!isTauriRuntime()) return () => {};

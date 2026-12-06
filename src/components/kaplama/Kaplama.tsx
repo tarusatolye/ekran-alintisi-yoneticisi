@@ -3,7 +3,7 @@ import {
   ArrowUpRight, Check, Circle, Copy, Download, EyeOff, Hash, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
   type LucideIcon
 } from "lucide-react";
-import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "../../api/tauri";
+import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, isTauriRuntime, kaplamaGoster } from "../../api/tauri";
 import { t } from "../../i18n";
 import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
 import { type Arac, KALINLIKLAR, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
@@ -99,6 +99,9 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
           n("bulaniklastir", RENKLER[0], { x: x + 190, y: y + 255 }, { x: x + 420, y: y + 285 }),
           n("kalem", RENKLER[4], { x: x + 330, y: y + 120 }, { x: x + 420, y: y + 150 })
         ]);
+        setArac("ok");
+      } else if (!isTauriRuntime()) {
+        setSecim({ x: 96, y: 64, w: Math.min(540, Math.max(240, b.genislik - 260)), h: Math.min(360, Math.max(180, b.yukseklik - 160)) });
         setArac("ok");
       }
     }).catch(() => void cekimIptal());
@@ -305,9 +308,31 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
       if (th.includes("s")) y1 = py;
       setSecim({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
     } else if (surukleme.tur === "ciz" && secim) {
-      const q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
       const n = surukleme.nesne;
-      const noktalar = n.arac === "kalem" || n.arac === "vurgu" ? [...n.noktalar, q] : [n.noktalar[0], q];
+      const a = n.noktalar[0];
+      let q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
+      if (e.shiftKey && (n.arac === "elips" || n.arac === "dikdortgen")) {
+        const dx = q.x - a.x;
+        const dy = q.y - a.y;
+        const sx = dx < 0 ? -1 : 1;
+        const sy = dy < 0 ? -1 : 1;
+        const maxX = sx > 0 ? secim.x + secim.w - a.x : a.x - secim.x;
+        const maxY = sy > 0 ? secim.y + secim.h - a.y : a.y - secim.y;
+        const kenar = Math.min(Math.max(Math.abs(dx), Math.abs(dy)), maxX, maxY);
+        q = { x: a.x + sx * kenar, y: a.y + sy * kenar };
+      } else if (e.shiftKey && (n.arac === "ok" || n.arac === "cizgi")) {
+        const dx = q.x - a.x;
+        const dy = q.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0) {
+          const aci = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+          q = {
+            x: sinirla(a.x + Math.cos(aci) * d, secim.x, secim.x + secim.w),
+            y: sinirla(a.y + Math.sin(aci) * d, secim.y, secim.y + secim.h),
+          };
+        }
+      }
+      const noktalar = n.arac === "kalem" || n.arac === "vurgu" ? [...n.noktalar, q] : [a, q];
       setSurukleme({ tur: "ciz", nesne: { ...n, noktalar } });
     }
   };
