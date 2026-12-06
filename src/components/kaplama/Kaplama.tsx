@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpRight, Check, Copy, Download, EyeOff, Highlighter, Minus, MousePointer2, Pencil, Redo2, Share2, Square, Type, Undo2, X,
+  ArrowUpRight, Check, Copy, Download, EyeOff, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
   type LucideIcon
 } from "lucide-react";
 import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "../../api/tauri";
@@ -354,6 +354,13 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
     return { yatay: { x: yx, y: yy }, dikey: { x: dx, y: dy } };
   }, [secim, bilgi, surukleme]);
 
+  const ozelRenk = !RENKLER.includes(renk);
+  const metinRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (metinRef.current) {
+      metinRef.current.style.color = ozelRenk ? renk : "";
+    }
+  }, [metin, renk, ozelRenk]);
   const boyutEtiketi = secim ? `${Math.round(secim.w * olcek())} × ${Math.round(secim.h * olcek())}` : "";
   const gosterilecek = secim ?? vurguPencere;
 
@@ -396,7 +403,8 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
 
       {metin && (
         <textarea
-          className={`kp-metin is-renk-${RENKLER.indexOf(renk)} ${kalin <= 3 ? "is-k2" : kalin <= 6 ? "is-k4" : "is-k8"}`}
+          ref={metinRef}
+          className={`kp-metin${!ozelRenk ? ` is-renk-${RENKLER.indexOf(renk)}` : ""} ${kalin <= 3 ? "is-k2" : kalin <= 6 ? "is-k4" : "is-k8"}`}
           autoFocus
           rows={1}
           placeholder={t(lang, "metinYaz")}
@@ -428,6 +436,16 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
                 <KitDugme key={r} title={r} aria-label={r} aria-pressed={r === renk}
                   className={`kp-renk is-renk-${i}${r === renk ? " is-aktif" : ""}`} onClick={() => setRenk(r)}>{null}</KitDugme>
               ))}
+              <label className={`kp-renk-ozel${ozelRenk ? " is-aktif" : ""}`} title={t(lang, "ozelRenk")}>
+                <Palette size={14} strokeWidth={2} aria-hidden="true" />
+                <span>{t(lang, "ozelRenk")}</span>
+                <input
+                  type="color"
+                  aria-label={t(lang, "ozelRenk")}
+                  value={ozelRenk ? renk : undefined}
+                  onChange={(e) => setRenk(e.target.value)}
+                />
+              </label>
             </div>
             <div className="kp-grup" role="group" aria-label={t(lang, "kalinlik")}>
               {KALINLIKLAR.map((k) => (
