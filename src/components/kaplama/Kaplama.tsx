@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpRight, Check, Copy, Download, EyeOff, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
+  ArrowUpRight, Check, Circle, Copy, Download, EyeOff, Hash, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
   type LucideIcon
 } from "lucide-react";
 import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "../../api/tauri";
@@ -31,9 +31,11 @@ const ARACLAR: Array<{ id: Arac; simge: LucideIcon; ad: string }> = [
   { id: "ok", simge: ArrowUpRight, ad: "ok" },
   { id: "cizgi", simge: Minus, ad: "cizgi" },
   { id: "dikdortgen", simge: Square, ad: "dikdortgen" },
+  { id: "elips", simge: Circle, ad: "elips" },
   { id: "vurgu", simge: Highlighter, ad: "vurgu" },
   { id: "kalem", simge: Pencil, ad: "kalem" },
   { id: "metin", simge: Type, ad: "metin" },
+  { id: "numara", simge: Hash, ad: "numara" },
   { id: "bulaniklastir", simge: EyeOff, ad: "bulaniklastir" }
 ];
 
@@ -263,6 +265,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
     if (secim && th) { setSurukleme({ tur: "boyut", tutamac: th, ilk: secim }); return; }
     if (secim && icinde(p, secim)) {
       if (arac === "metin") { setMetin({ x: p.x, y: p.y, deger: "" }); return; }
+      if (arac === "numara") {
+        const sira = nesneler.filter((x) => x.arac === "numara").length + 1;
+        setNesneler((l) => [...l, { arac: "numara", renk, kalinlik: kalin, noktalar: [p], metin: String(sira) }]);
+        setYinele([]);
+        return;
+      }
       if (arac) {
         const q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
         setSurukleme({ tur: "ciz", nesne: { arac, renk, kalinlik: kalin, noktalar: [q, q] } });
@@ -340,7 +348,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   const arac_konumu = useMemo(() => {
     if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
     const bosluk = 8;
-    const DIKEY_G = 112, DIKEY_Y = 440, YATAY_G = 180, YATAY_Y = 44;
+    const DIKEY_G = 112, DIKEY_Y = 480, YATAY_G = 180, YATAY_Y = 44;
     // yatay: seçimin altı, sağa hizalı; sığmazsa üstü
     let yy = secim.y + secim.h + bosluk;
     if (yy + YATAY_Y > bilgi.yukseklik) yy = secim.y - YATAY_Y - bosluk;

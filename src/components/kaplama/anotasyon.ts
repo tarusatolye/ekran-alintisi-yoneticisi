@@ -1,7 +1,7 @@
 // Anotasyon modeli ve çizimi. Koordinatlar kaplama penceresinin CSS pikselindedir;
 // çizim hedefi (ekran canvas'ı ya da tam çözünürlüklü çıktı) `donustur` ile eşlenir.
 
-export type Arac = "ok" | "cizgi" | "dikdortgen" | "vurgu" | "kalem" | "metin" | "bulaniklastir";
+export type Arac = "ok" | "cizgi" | "dikdortgen" | "elips" | "vurgu" | "kalem" | "metin" | "numara" | "bulaniklastir";
 
 export interface Nokta { x: number; y: number }
 
@@ -29,6 +29,15 @@ function renkCoz(renk: string): string {
   if (!renk.startsWith("var(")) return renk;
   const ad = renk.slice(4, -1).trim();
   return getComputedStyle(document.documentElement).getPropertyValue(ad).trim() || renk;
+}
+
+function acikRenkMi(hex: string): boolean {
+  const h = hex.trim().replace(/^#/, "");
+  if (h.length !== 6) return false;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 165;
 }
 
 export interface CizimHedefi {
@@ -93,6 +102,30 @@ export function nesneCiz(h: CizimHedefi, n: Nesne): void {
       const r = dikdortgenOlustur(pts[0], pts[pts.length - 1]);
       ctx.lineJoin = "miter";
       ctx.strokeRect(r.x, r.y, r.w, r.h);
+      break;
+    }
+    case "elips": {
+      const r = dikdortgenOlustur(pts[0], pts[pts.length - 1]);
+      ctx.beginPath();
+      ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+    case "numara": {
+      const p = pts[0];
+      const yaricap = Math.max(12, 10 + n.kalinlik * 1.5) * h.olcek;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, yaricap, 0, Math.PI * 2);
+      ctx.fill();
+      const kontrast = renkCoz(acikRenkMi(cozulmusRenk) ? "var(--veri-kaplama-koyu)" : "var(--veri-kaplama-acik)");
+      ctx.strokeStyle = kontrast;
+      ctx.lineWidth = Math.max(1.5, 1.5 * h.olcek);
+      ctx.stroke();
+      ctx.fillStyle = kontrast;
+      ctx.font = `600 ${yaricap * 1.15}px -apple-system, "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(n.metin ?? "1", p.x, p.y + h.olcek * 0.5);
       break;
     }
     case "kalem":
