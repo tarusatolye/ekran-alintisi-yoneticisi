@@ -6,7 +6,7 @@ import {
 import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, kaplamaGoster } from "../../api/tauri";
 import { t } from "../../i18n";
 import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
-import { type Arac, KALINLIKLAR, METIN_BOYUTU, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
+import { type Arac, KALINLIKLAR, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
 import { Dugme as KitDugme, SimgeDugmesi } from "../ayarlar";
 
 interface Props {
@@ -383,12 +383,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
 
       {metin && (
         <textarea
-          className="kp-metin"
+          className={`kp-metin is-renk-${RENKLER.indexOf(renk)} is-k${kalin}`}
           autoFocus
           rows={1}
           placeholder={t(lang, "metinYaz")}
           value={metin.deger}
-          style={{ left: metin.x, top: metin.y, color: renk, fontSize: METIN_BOYUTU(kalin) }}
+          style={{ left: metin.x, top: metin.y }}
           onChange={(e) => setMetin({ ...metin, deger: e.target.value })}
           onBlur={() => metniKaydet(metin)}
           onKeyDown={(e) => {
@@ -411,9 +411,9 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
               <Dugme simge={Redo2} ad={t(lang, "yinele")} devreDisi={yinele.length === 0} onClick={yineleFn} />
             </div>
             <div className="kp-izgara is-renk" role="group" aria-label={t(lang, "renk")}>
-              {RENKLER.map((r) => (
+              {RENKLER.map((r, i) => (
                 <KitDugme key={r} title={r} aria-label={r} aria-pressed={r === renk}
-                  className={`kp-renk${r === renk ? " is-aktif" : ""}`} style={{ background: r }} onClick={() => setRenk(r)}>{null}</KitDugme>
+                  className={`kp-renk is-renk-${i}${r === renk ? " is-aktif" : ""}`} onClick={() => setRenk(r)}>{null}</KitDugme>
               ))}
             </div>
             <div className="kp-grup" role="group" aria-label={t(lang, "kalinlik")}>

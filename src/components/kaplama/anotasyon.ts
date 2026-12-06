@@ -15,10 +15,20 @@ export interface Nesne {
   metin?: string;
 }
 
-/** Renk paleti (kullanıcı içeriği; arayüz teması değil). */
-export const RENKLER = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ffffff", "#111827"];
+/** Renk paleti (kullanıcı içeriği; değerler kitteki `--veri-palet-*` token'larından gelir). */
+export const RENKLER = [
+  "var(--veri-palet-0)", "var(--veri-palet-1)", "var(--veri-palet-2)",
+  "var(--veri-palet-3)", "var(--veri-palet-4)", "var(--veri-palet-5)",
+  "var(--veri-palet-6)", "var(--veri-palet-7)", "var(--veri-palet-8)"
+];
 export const KALINLIKLAR = [2, 4, 8];
 export const METIN_BOYUTU = (kalinlik: number) => 14 + kalinlik * 3;
+
+function renkCoz(renk: string): string {
+  if (!renk.startsWith("var(")) return renk;
+  const ad = renk.slice(4, -1).trim();
+  return getComputedStyle(document.documentElement).getPropertyValue(ad).trim() || renk;
+}
 
 export interface CizimHedefi {
   ctx: CanvasRenderingContext2D;
@@ -51,11 +61,12 @@ export function nesneCiz(h: CizimHedefi, n: Nesne): void {
   const pts = n.noktalar.map((p) => don(h, p));
   if (pts.length === 0) return;
   const kal = n.kalinlik * h.olcek;
+  const cozulmusRenk = renkCoz(n.renk);
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = n.renk;
-  ctx.fillStyle = n.renk;
+  ctx.strokeStyle = cozulmusRenk;
+  ctx.fillStyle = cozulmusRenk;
   ctx.lineWidth = kal;
   switch (n.arac) {
     case "cizgi":
