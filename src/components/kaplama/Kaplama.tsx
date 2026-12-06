@@ -153,22 +153,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hazir, bilgi, !!secim]);
 
-  // Güvenlik: görüntü yüklenmese de 6 sn sonra göster
+  // Güvenlik: görüntü yüklenmese de 1.5 sn sonra göster
   useEffect(() => {
     if (cekim <= 0) return;
-    const z = window.setTimeout(() => setHazir(true), 6000);
+    const z = window.setTimeout(() => setHazir(true), 1500);
     return () => window.clearTimeout(z);
   }, [cekim]);
-
-  const resimHazirla = () => {
-    const img = resim.current;
-    const bitir = () => requestAnimationFrame(() => requestAnimationFrame(() => setHazir(true)));
-    if (img && typeof img.decode === "function") {
-      void img.decode().then(bitir).catch(bitir);
-    } else {
-      bitir();
-    }
-  };
 
   const olcek = useCallback(() => {
     const im = resim.current;
@@ -457,7 +447,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       onWheel={onWheel}
       onContextMenu={(e) => { e.preventDefault(); void cekimIptal(); }}
     >
-      {adres && <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={resimHazirla} />}
+      {adres && <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />}
       {gosterilecek ? (
         <>
           <div className="kp-karart" style={{ left: 0, top: 0, right: 0, height: gosterilecek.y }} />

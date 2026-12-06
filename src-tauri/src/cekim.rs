@@ -50,32 +50,21 @@ fn png_kodla(g: &yakala::Goruntu) -> Result<Vec<u8>, String> {
     Ok(cikti)
 }
 
-/// Kaplama önizlemesi için sıkıştırmasız 32-bit BGRA BMP (zlib gecikmesi sıfır).
-fn bmp_kodla(g: &yakala::Goruntu) -> Vec<u8> {
-    let w = g.genislik;
-    let h = g.yukseklik;
-    let pixel_bytes = (w as usize) * (h as usize) * 4;
-    let total = 54 + pixel_bytes;
-    let mut out = Vec::with_capacity(total);
-    out.extend_from_slice(b"BM");
-    out.extend_from_slice(&(total as u32).to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&54u32.to_le_bytes());
-    out.extend_from_slice(&40u32.to_le_bytes());
-    out.extend_from_slice(&(w as i32).to_le_bytes());
-    out.extend_from_slice(&(-(h as i32)).to_le_bytes()); // top-down
-    out.extend_from_slice(&1u16.to_le_bytes());
-    out.extend_from_slice(&32u16.to_le_bytes());
-    out.extend_from_slice(&0u32.to_le_bytes());
-    out.extend_from_slice(&(pixel_bytes as u32).to_le_bytes());
-    out.extend_from_slice(&[0u8; 16]);
+/// Kaplama önizlemesi için hızlı JPEG (küçük boyut + anında WebKit decode).
+fn onizleme_kodla(g: &yakala::Goruntu) -> Result<Vec<u8>, String> {
+    use image::codecs::jpeg::JpegEncoder;
+    use image::ImageEncoder;
+    let mut rgb = Vec::with_capacity((g.genislik as usize) * (g.yukseklik as usize) * 3);
     for px in g.rgba.chunks_exact(4) {
-        out.push(px[2]);
-        out.push(px[1]);
-        out.push(px[0]);
-        out.push(px[3]);
+        rgb.push(px[0]);
+        rgb.push(px[1]);
+        rgb.push(px[2]);
     }
-    out
+    let mut cikti = Vec::with_capacity(rgb.len() / 8);
+    JpegEncoder::new_with_quality(&mut cikti, 92)
+        .write_image(&rgb, g.genislik, g.yukseklik, image::ExtendedColorType::Rgb8)
+        .map_err(|e| e.to_string())?;
+    Ok(cikti)
 }
 
 fn imlec_ekrani_bul(ekranlar: &[yakala::Ekran]) -> usize {
@@ -151,8 +140,8 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
         .map(|e| {
             std::thread::spawn(move || -> Result<EkranCekimi, String> {
                 let g = yakala::yakala(&e)?;
-                let bmp = bmp_kodla(&g);
-                Ok(EkranCekimi { ekran: e, genislik: g.genislik, yukseklik: g.yukseklik, png: Arc::new(bmp) })
+                let jpg = onizleme_kodla(&g)?;
+                Ok(EkranCekimi { ekran: e, genislik: g.genislik, yukseklik: g.yukseklik, png: Arc::new(jpg) })
             })
         })
         .collect();
