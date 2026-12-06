@@ -171,9 +171,23 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
     }
     for i in siralar {
         let e = &ekran_listesi[i];
+        let etiket = format!("kaplama-{i}");
+        if let Some(win) = app.get_webview_window(&etiket) {
+            #[cfg(target_os = "macos")]
+            {
+                let _ = win.set_position(tauri::LogicalPosition::new(e.x, e.y));
+                let _ = win.set_size(tauri::LogicalSize::new(e.w, e.h));
+            }
+            #[cfg(target_os = "windows")]
+            {
+                let _ = win.set_position(tauri::PhysicalPosition::new(e.x as i32, e.y as i32));
+                let _ = win.set_size(tauri::PhysicalSize::new(e.w as u32, e.h as u32));
+            }
+            kaplama_duzeyi(app, &win);
+            let _ = win.emit("kaplama-guncelle", serde_json::json!({ "cekim": id, "ekran": i }));
+            continue;
+        }
         let mut url = format!("index.html?view=kaplama&c={id}&m={i}");
-        // Sınama kancası (yalnız geliştirme): EKRAN_TEST="x,y,w,h" seçimi ve örnek işaretleri hazır getirir,
-        // EKRAN_TEST_EYLEM=kopyala|kaydet bitirmeyi otomatik çalıştırır. Üretimde ayarlanmaz.
         if i == imlec_ekrani {
             if let Ok(t) = std::env::var("EKRAN_TEST") {
                 url.push_str(&format!("&test={t}"));
@@ -182,7 +196,6 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
                 }
             }
         }
-        let etiket = format!("kaplama-{id}-{i}");
         let ust = WebviewWindowBuilder::new(app, &etiket, WebviewUrl::App(url.into()))
             .title("")
             .decorations(false)
@@ -214,6 +227,39 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Uygulama açılışında her monitör için gizli kaplama WebView'unu önceden ısıtır.
+pub fn hazirla(app: &AppHandle) {
+    let ekranlar = yakala::ekranlar();
+    for (i, e) in ekranlar.iter().enumerate() {
+        let etiket = format!("kaplama-{i}");
+        if app.get_webview_window(&etiket).is_some() {
+            continue;
+        }
+        let url = format!("index.html?view=kaplama&c=0&m={i}");
+        let ust = WebviewWindowBuilder::new(app, &etiket, WebviewUrl::App(url.into()))
+            .title("")
+            .decorations(false)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .shadow(false)
+            .visible(false)
+            .focused(false)
+            .accept_first_mouse(true)
+            .transparent(true);
+        #[cfg(target_os = "macos")]
+        let ust = ust.position(e.x, e.y).inner_size(e.w, e.h);
+        if let Ok(win) = ust.build() {
+            #[cfg(target_os = "windows")]
+            {
+                let _ = win.set_position(tauri::PhysicalPosition::new(e.x as i32, e.y as i32));
+                let _ = win.set_size(tauri::PhysicalSize::new(e.w as u32, e.h as u32));
+            }
+            kaplama_duzeyi(app, &win);
+        }
+    }
+}
+
 /// macOS: kaplama menü çubuğunun ve Dock'un üstünde, tüm Space'lerde (tam ekran uygulamalar dahil) görünür.
 fn kaplama_duzeyi(app: &AppHandle, win: &tauri::WebviewWindow) {
     #[cfg(target_os = "macos")]
@@ -241,7 +287,8 @@ pub fn kapat_hepsi(app: &AppHandle) {
     *app.state::<Uygulama>().cekim.lock().unwrap() = None;
     for (etiket, w) in app.webview_windows() {
         if etiket.starts_with("kaplama-") {
-            let _ = w.destroy();
+            let _ = w.hide();
+            let _ = w.emit("kaplama-temizle", ());
         }
     }
 }

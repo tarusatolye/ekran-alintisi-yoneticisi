@@ -55,11 +55,13 @@ const IMLEC: Record<Tutamac, string> = {
 };
 
 /** Tam ekran dondurulmuş görüntü üzerinde bölge seçimi, anotasyon ve çıktı. Bir monitör = bir kaplama. */
-export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
+export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilkEkran }) => {
   const lang = settings.language;
   const kok = useRef<HTMLDivElement>(null);
   const tuval = useRef<HTMLCanvasElement>(null);
   const resim = useRef<HTMLImageElement>(null);
+  const [cekim, setCekim] = useState(ilkCekim);
+  const [ekran, setEkran] = useState(ilkEkran);
   const [bilgi, setBilgi] = useState<CekimBilgisi | null>(null);
   const [hazir, setHazir] = useState(false);
   const [fare, setFare] = useState<Nokta>({ x: 0, y: 0 });
@@ -76,10 +78,40 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
   const [vurguPencere, setVurguPencere] = useState<Secim | null>(null);
   const baslangicDokunusu = useRef<Nokta | null>(null);
 
-  const adres = useMemo(() => ekranAdresi(`c/${cekim}/${ekran}`), [cekim, ekran]);
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let un1: (() => void) | undefined;
+    let un2: (() => void) | undefined;
+    void import("@tauri-apps/api/event").then(({ listen }) => {
+      void listen<{ cekim: number; ekran: number }>("kaplama-guncelle", (ev) => {
+        setHazir(false);
+        setBilgi(null);
+        setSecim(null);
+        setNesneler([]);
+        setYinele([]);
+        setMetin(null);
+        setBildirim(null);
+        setCekim(ev.payload.cekim);
+        setEkran(ev.payload.ekran);
+      }).then((u) => (un1 = u));
+      void listen("kaplama-temizle", () => {
+        setHazir(false);
+        setBilgi(null);
+        setSecim(null);
+        setNesneler([]);
+        setYinele([]);
+        setMetin(null);
+        setCekim(0);
+      }).then((u) => (un2 = u));
+    });
+    return () => { un1?.(); un2?.(); };
+  }, []);
+
+  const adres = useMemo(() => (cekim > 0 ? ekranAdresi(`c/${cekim}/${ekran}`) : ""), [cekim, ekran]);
 
   // Çekim bilgisi + görüntü yüklenince pencereyi göster (flaş yok)
   useEffect(() => {
+    if (cekim <= 0) return;
     let iptal = false;
     void cekimBilgi(cekim, ekran).then((b) => {
       if (iptal) return;
@@ -123,9 +155,10 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
 
   // Güvenlik: görüntü yüklenmese de 6 sn sonra göster
   useEffect(() => {
+    if (cekim <= 0) return;
     const z = window.setTimeout(() => setHazir(true), 6000);
     return () => window.clearTimeout(z);
-  }, []);
+  }, [cekim]);
 
   const resimHazirla = () => {
     const img = resim.current;
@@ -424,7 +457,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim, ekran }) => {
       onWheel={onWheel}
       onContextMenu={(e) => { e.preventDefault(); void cekimIptal(); }}
     >
-      <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={resimHazirla} />
+      {adres && <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={resimHazirla} />}
       {gosterilecek ? (
         <>
           <div className="kp-karart" style={{ left: 0, top: 0, right: 0, height: gosterilecek.y }} />

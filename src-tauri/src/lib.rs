@@ -593,6 +593,11 @@ pub fn run() {
                     });
                 });
             }
+            let h = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(600));
+                cekim::hazirla(&h);
+            });
             Ok(())
         })
         .on_window_event(|window, event| match event {
