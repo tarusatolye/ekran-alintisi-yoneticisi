@@ -160,7 +160,7 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
             .visible(false)
             .focused(false)
             .accept_first_mouse(true)
-            .background_color(tauri::window::Color(0, 0, 0, 255));
+            .transparent(true);
         #[cfg(target_os = "macos")]
         let ust = ust.position(e.x, e.y).inner_size(e.w, e.h);
         match ust.build() {

@@ -20,7 +20,7 @@ body {
 }
 body.is-popup { background: transparent; overflow: hidden; }
 body.is-popup, body.is-popup #root { height: auto; }
-body.is-kaplama { background: var(--bg); overflow: hidden; }
+body.is-kaplama { background: transparent; overflow: hidden; }
 * { box-sizing: border-box; }
 button { font-family: inherit; }
 p { margin: 0; }
@@ -82,7 +82,7 @@ p { margin: 0; }
 
 /* ---- Kaplama (bölge seçimi) ---- */
 .kp-kok {
-  position: fixed; inset: 0; overflow: hidden; background: var(--veri-kaplama-zemin); touch-action: none;
+  position: fixed; inset: 0; overflow: hidden; background: transparent; touch-action: none;
 }
 .kp-resim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
 .kp-karart {
