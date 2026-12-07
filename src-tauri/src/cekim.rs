@@ -91,9 +91,18 @@ pub fn hizli_ekran(app: &AppHandle, eylem: &str) {
         }
         let idx = imlec_ekrani_bul(&ekranlar);
         let e = ekranlar.swap_remove(idx);
-        let Ok(g) = yakala::yakala(&e) else { return };
-        let Ok(png) = png_kodla(&g) else { return };
-        let _ = bitir(&app, png, &eylem, idx);
+        let g = match yakala::yakala(&e) {
+            Ok(g) => g,
+            Err(err) => { eprintln!("hizli_ekran yakala hatası: {err}"); let _ = app.emit("cekim-hata", err); return; }
+        };
+        let png = match png_kodla(&g) {
+            Ok(p) => p,
+            Err(err) => { eprintln!("hizli_ekran png hatası: {err}"); let _ = app.emit("cekim-hata", err); return; }
+        };
+        if let Err(err) = bitir(&app, png, &eylem, idx) {
+            eprintln!("hizli_ekran bitir hatası: {err}");
+            let _ = app.emit("cekim-hata", err);
+        }
     });
 }
 

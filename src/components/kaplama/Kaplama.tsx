@@ -206,11 +206,14 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     const im = resim.current;
     if (!im || !secim) throw new Error("seçim yok");
     const k = olcek();
-    const w = Math.max(1, Math.round(secim.w * k)), h = Math.max(1, Math.round(secim.h * k));
+    const sx = Math.max(0, Math.min(im.naturalWidth - 1, Math.round(secim.x * k)));
+    const sy = Math.max(0, Math.min(im.naturalHeight - 1, Math.round(secim.y * k)));
+    const w = Math.max(1, Math.min(im.naturalWidth - sx, Math.round(secim.w * k)));
+    const h = Math.max(1, Math.min(im.naturalHeight - sy, Math.round(secim.h * k)));
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
     const ctx = c.getContext("2d")!;
-    ctx.drawImage(im, secim.x * k, secim.y * k, secim.w * k, secim.h * k, 0, 0, w, h);
+    ctx.drawImage(im, sx, sy, w, h, 0, 0, w, h);
     const hedef = { ctx, kaynak: { x: secim.x, y: secim.y }, olcek: k, goruntu: im, goruntuOlcek: k };
     for (const n of nesneler) nesneCiz(hedef, n);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
