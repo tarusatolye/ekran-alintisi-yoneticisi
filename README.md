@@ -1,16 +1,16 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/afis-koyu.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/readme/afis-acik.svg">
-  <img alt="tarus Ekran Alıntısı Yöneticisi — macOS ve Windows" src="docs/readme/afis-koyu.svg" width="100%">
+  <img alt="tarus tShot — macOS ve Windows" src="docs/readme/afis-koyu.svg" width="100%">
 </picture>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/github/license/tarusatolye/ekran-alintisi-yoneticisi?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=lisans"></a>
+  <a href="LICENSE"><img alt="Lisans: MIT" src="https://img.shields.io/github/license/tarusatolye/tShot?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=lisans"></a>
   <img alt="Platform: macOS ve Windows" src="https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-c8b89a?style=flat-square&labelColor=0c0b0a">
-  <a href="https://github.com/tarusatolye/ekran-alintisi-yoneticisi/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/tarusatolye/ekran-alintisi-yoneticisi?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=s%C3%BCr%C3%BCm"></a>
+  <a href="https://github.com/tarusatolye/tShot/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/tarusatolye/tShot?style=flat-square&color=c8b89a&labelColor=0c0b0a&label=s%C3%BCr%C3%BCm"></a>
 </p>
 
-**Ekran Alıntısı Yöneticisi**, macOS ve Windows için genel kısayolla ekranı donduran, fareyle bölge (ya da pencere / tüm ekran) seçtiren, seçimin yanında anında işaretleme araçları sunan ve sonucu panoya kopyalayan ya da dosyaya kaydeden, sistem tepsisinde çalışan Tauri 2 tabanlı hafif bir masaüstü uygulamasıdır.
+**tShot**, macOS ve Windows için genel kısayolla ekranı donduran, fareyle bölge (ya da pencere / tüm ekran) seçtiren, seçimin yanında anında işaretleme araçları sunan ve sonucu panoya kopyalayan ya da dosyaya kaydeden, sistem tepsisinde çalışan Tauri 2 tabanlı hafif bir masaüstü uygulamasıdır.
 
 <img src="docs/readme/ekran-kaplama.png" alt="Bölge seçimi, işaretleme araç çubuğu ve renk/kalınlık seçimi" width="100%">
 
@@ -38,17 +38,17 @@
 
 ### ◢ Kurulum
 
-[**Son sürümü indir →**](https://github.com/tarusatolye/ekran-alintisi-yoneticisi/releases/latest)
+[**Son sürümü indir →**](https://github.com/tarusatolye/tShot/releases/latest)
 
 - **macOS:** indirdiğiniz paketi açıp uygulamayı *Uygulamalar* klasörüne sürükleyin. İlk çekimde macOS **Ekran Kaydı** izni ister: *Sistem Ayarları › Gizlilik ve Güvenlik › Ekran ve Sistem Ses Kaydı* bölümünde uygulamaya izin verip uygulamayı yeniden başlatın. İmzasız bir sürümde Gatekeeper uyarı verirse uygulamaya sağ tıklayıp «Aç»ı seçin.
 - **Windows:** kurulum dosyasını çalıştırın. İmzasız bir sürümde SmartScreen uyarı verirse «Ek bilgi → Yine de çalıştır»ı seçin. `PrintScreen` tuşu Windows'un Ekran Alıntısı Aracı'na bağlıysa *Ayarlar › Erişilebilirlik › Klavye* bölümünden kapatın ya da farklı bir kısayol seçin.
 
-Varsayılan kısayol: Windows'ta `PrintScreen`, macOS'ta `Ctrl+Shift+4`. Güncellemeler uygulama içinden (Hakkında › Güncellemeleri Denetle) ya da [Releases](https://github.com/tarusatolye/ekran-alintisi-yoneticisi/releases) sayfasından yapılır. Sürümler `A.B.C` biçimindedir.
+Varsayılan kısayol: Windows'ta `PrintScreen`, macOS'ta `Ctrl+Shift+4`. Güncellemeler uygulama içinden (Hakkında › Güncellemeleri Denetle) ya da [Releases](https://github.com/tarusatolye/tShot/releases) sayfasından yapılır. Sürümler `A.B.C` biçimindedir.
 
 ### ◢ Komut satırı
 
 ```bash
-"Ekran Alıntısı Yöneticisi.app/Contents/MacOS/ekran-alintisi-yoneticisi" --probe
+"tShot.app/Contents/MacOS/ekran-alintisi-yoneticisi" --probe
 ```
 
 `--probe` ekranları, ekran kaydı iznini, kısayolu ve geçmiş sayısını yazar (yalnız okur); `--self-test` ekranı yakalayıp bellekte kodlar, diske yazmaz; `--help` seçenekleri listeler.
@@ -80,7 +80,7 @@ npm run tauri build
 <details>
 <summary><b>English</b></summary>
 
-**Ekran Alıntısı Yöneticisi** (Screenshot Manager) is a lightweight Tauri 2 tray app for macOS and Windows. A global shortcut freezes the screen; you select a region, window or full screen, annotate it (arrow, line, rectangle, highlighter, pen, text, blur, colors and thickness, undo/redo) and copy it to the clipboard or save it. It supports multiple monitors and Retina displays, keeps a small gallery of recent captures, and has an opt-in upload option that is off by default. On macOS it needs the Screen Recording permission. Get it from [Releases](https://github.com/tarusatolye/ekran-alintisi-yoneticisi/releases/latest). MIT licensed.
+**tShot** (Screenshot Manager) is a lightweight Tauri 2 tray app for macOS and Windows. A global shortcut freezes the screen; you select a region, window or full screen, annotate it (arrow, line, rectangle, highlighter, pen, text, blur, colors and thickness, undo/redo) and copy it to the clipboard or save it. It supports multiple monitors and Retina displays, keeps a small gallery of recent captures, and has an opt-in upload option that is off by default. On macOS it needs the Screen Recording permission. Get it from [Releases](https://github.com/tarusatolye/tShot/releases/latest). MIT licensed.
 
 </details>
 

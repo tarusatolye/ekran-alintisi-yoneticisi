@@ -14,7 +14,7 @@ import { normalizeThemeId } from "../theme";
 import { checkForUpdate, downloadAndInstall, restart, type UpdateState } from "../updater";
 import type { Durum, EkranAyarlari, GecmisOgesi } from "../types/ekran";
 
-const REPO_URL = "https://github.com/tarusatolye/ekran-alintisi-yoneticisi";
+const REPO_URL = "https://github.com/tarusatolye/tShot";
 const TERMS_URL = `${REPO_URL}/blob/main/KULLANIM-SOZLESMESI.md`;
 const UCUNCU_TARAF: UcuncuTaraf[] = [
   { ad: "Tauri", lisans: "MIT / Apache-2.0", url: "https://github.com/tauri-apps/tauri" },

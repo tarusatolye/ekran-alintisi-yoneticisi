@@ -1,7 +1,7 @@
 import type { LanguageId } from "./types/ekran";
 
 const TR: Record<string, string> = {
-  appTitle: "Ekran Alıntısı Yöneticisi",
+  appTitle: "tShot",
   aboutDesc:
     "Ekran Alıntısı Yöneticisi; macOS ve Windows için genel kısayolla bölge seçip işaretleyen, panoya kopyalayan ya da kaydeden hafif bir ekran alıntısı aracıdır.",
   navGecmis: "Son Çekimler",
@@ -89,7 +89,7 @@ const TR: Record<string, string> = {
 };
 
 const EN: Record<string, string> = {
-  appTitle: "Ekran Alıntısı Yöneticisi",
+  appTitle: "tShot",
   aboutDesc:
     "Ekran Alıntısı Yöneticisi is a lightweight screenshot tool for macOS and Windows: select a region with a global shortcut, annotate it, then copy or save.",
   navGecmis: "Recent Captures",

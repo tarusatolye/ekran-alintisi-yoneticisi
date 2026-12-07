@@ -1,7 +1,7 @@
 [package]
 name = "ekran-alintisi-yoneticisi"
-version = "0.1.3"
-description = "Ekran Alıntısı Yöneticisi - bölge seç, işaretle, kopyala veya kaydet"
+version = "0.1.4"
+description = "tShot — macOS ve Windows için ekran alıntısı, işaretleme ve hızlı kopyalama aracı"
 authors = ["Tarus <yazilim@tarus.tr>"]
 edition = "2021"
 
