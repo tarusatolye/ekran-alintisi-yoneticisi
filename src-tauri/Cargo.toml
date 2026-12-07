@@ -1,6 +1,6 @@
 [package]
 name = "ekran-alintisi-yoneticisi"
-version = "0.1.1"
+version = "0.1.2"
 description = "Ekran Alıntısı Yöneticisi - bölge seç, işaretle, kopyala veya kaydet"
 authors = ["Tarus <yazilim@tarus.tr>"]
 edition = "2021"

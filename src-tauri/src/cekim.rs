@@ -392,7 +392,7 @@ pub fn bitir(app: &AppHandle, png: Vec<u8>, eylem: &str, ekran: usize) -> Result
     let mesaj;
     match eylem {
         "kopyala" => {
-            pano::png_kopyala(&png)?;
+            pano::png_kopyala_app(app, &png)?;
             if otomatik {
                 yol = Some(kayit_yaz(app, &png, ekran)?.to_string_lossy().to_string());
             }
@@ -402,7 +402,7 @@ pub fn bitir(app: &AppHandle, png: Vec<u8>, eylem: &str, ekran: usize) -> Result
             let p = kayit_yaz(app, &png, ekran)?;
             yol = Some(p.to_string_lossy().to_string());
             if kopya_da {
-                let _ = pano::png_kopyala(&png);
+                let _ = pano::png_kopyala_app(app, &png);
             }
             mesaj = "kaydedildi".to_string();
         }
@@ -417,7 +417,9 @@ pub fn bitir(app: &AppHandle, png: Vec<u8>, eylem: &str, ekran: usize) -> Result
         }
         _ => return Err("bilinmeyen eylem".into()),
     }
-    gecmise_ekle(app, &png, yol.clone());
+    let app2 = app.clone();
+    let yol2 = yol.clone();
+    std::thread::spawn(move || gecmise_ekle(&app2, &png, yol2));
     Ok(BitisSonucu { mesaj, yol })
 }
 

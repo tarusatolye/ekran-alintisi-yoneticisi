@@ -226,7 +226,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       const sonuc = await cekimBitir(png, eylem, ekran);
       const ileti = sonuc.mesaj.startsWith("paylasildi") ? t(lang, "paylasildi") : sonuc.mesaj === "kaydedildi" ? t(lang, "kaydedildi") : t(lang, "kopyalandi");
       setBildirim({ ileti, hata: false });
-      window.setTimeout(() => void cekimIptal(), 650);
+      window.setTimeout(() => void cekimIptal(), 250);
     } catch (e) {
       setBildirim({ ileti: `${t(lang, "hata")}: ${String(e)}`, hata: true });
       window.setTimeout(() => setBildirim(null), 3500);

@@ -213,9 +213,9 @@ fn gecmis_temizle(app: AppHandle) {
 }
 
 #[tauri::command]
-fn gecmis_kopyala(id: String) -> Result<(), String> {
+fn gecmis_kopyala(app: AppHandle, id: String) -> Result<(), String> {
     let yol = cekim::gecmis_yolu(&id, "png").ok_or("geçersiz kimlik")?;
-    pano::png_kopyala(&std::fs::read(yol).map_err(|e| e.to_string())?)
+    pano::png_kopyala_app(&app, &std::fs::read(yol).map_err(|e| e.to_string())?)
 }
 
 /// Kayıtlı dosyayı (yoksa geçmiş kopyasını) dosya yöneticisinde gösterir.
