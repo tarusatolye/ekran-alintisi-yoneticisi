@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/afis-koyu.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/readme/afis-acik.svg">
-  <img alt="tarus tShot — macOS ve Windows" src="docs/readme/afis-koyu.svg" width="100%">
+  <img alt="tShot — macOS ve Windows" src="docs/readme/afis-koyu.svg" width="100%">
 </picture>
 
 <p align="center">
@@ -80,7 +80,7 @@ npm run tauri build
 <details>
 <summary><b>English</b></summary>
 
-**tShot** (Screenshot Manager) is a lightweight Tauri 2 tray app for macOS and Windows. A global shortcut freezes the screen; you select a region, window or full screen, annotate it (arrow, line, rectangle, highlighter, pen, text, blur, colors and thickness, undo/redo) and copy it to the clipboard or save it. It supports multiple monitors and Retina displays, keeps a small gallery of recent captures, and has an opt-in upload option that is off by default. On macOS it needs the Screen Recording permission. Get it from [Releases](https://github.com/tarusatolye/tShot/releases/latest). MIT licensed.
+**tShot** is a lightweight Tauri 2 tray app for macOS and Windows. A global shortcut freezes the screen; you select a region, window or full screen, annotate it (arrow, line, rectangle, highlighter, pen, text, blur, colors and thickness, undo/redo) and copy it to the clipboard or save it. It supports multiple monitors and Retina displays, keeps a small gallery of recent captures, and has an opt-in upload option that is off by default. On macOS it needs the Screen Recording permission. Get it from [Releases](https://github.com/tarusatolye/tShot/releases/latest). MIT licensed.
 
 </details>
 
