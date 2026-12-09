@@ -52,8 +52,15 @@ pub fn ekranlar() -> Vec<Ekran> {
     sys::ekranlar()
 }
 
-pub fn yakala(e: &Ekran) -> Result<Goruntu, String> {
-    sys::yakala(e)
+/// `imlecli`: fare imleci de çizilir (yalnız Windows; diğer platformlarda yok sayılır).
+pub fn yakala(e: &Ekran, imlecli: bool) -> Result<Goruntu, String> {
+    #[cfg(target_os = "windows")]
+    return sys::yakala(e, imlecli);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = imlecli;
+        sys::yakala(e)
+    }
 }
 
 /// Ekranın üstündeki pencereler (öndekinden arkadakine), ekran-yerel CSS pikselinde.

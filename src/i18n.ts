@@ -3,7 +3,7 @@ import type { LanguageId } from "./types/ekran";
 const TR: Record<string, string> = {
   appTitle: "tShot",
   aboutDesc:
-    "Ekran Alıntısı Yöneticisi; macOS ve Windows için genel kısayolla bölge seçip işaretleyen, panoya kopyalayan ya da kaydeden hafif bir ekran alıntısı aracıdır.",
+    "tShot; macOS ve Windows için genel kısayolla bölge seçip işaretleyen, panoya kopyalayan ya da kaydeden hafif bir ekran alıntısı aracıdır.",
   navGecmis: "Son Çekimler",
   openSettings: "Ayarlar",
   updateBanner: "Yeni sürüm: {v}",
@@ -54,6 +54,8 @@ const TR: Record<string, string> = {
   dosyaAdiAciklama: "{tarih} {saat} {sira} {ekran} kullanılabilir.",
   otomatikKaydet: "Her Çekimi Kaydet",
   otomatikKaydetAciklama: "Panoya kopyalarken görüntüyü kayıt klasörüne de yazar.",
+  imlecGoster: "İmleci Göster",
+  imlecGosterAciklama: "Fare imleci de ekran görüntüsünde yer alır.",
   kaydetKopyala: "Kaydederken Kopyala",
   kaydetKopyalaAciklama: "«Kaydet» sonrası görüntüyü panoya da koyar.",
   gecmisSiniri: "Geçmiş Sınırı",
@@ -91,7 +93,7 @@ const TR: Record<string, string> = {
 const EN: Record<string, string> = {
   appTitle: "tShot",
   aboutDesc:
-    "Ekran Alıntısı Yöneticisi is a lightweight screenshot tool for macOS and Windows: select a region with a global shortcut, annotate it, then copy or save.",
+    "tShot is a lightweight screenshot tool for macOS and Windows: select a region with a global shortcut, annotate it, then copy or save.",
   navGecmis: "Recent Captures",
   openSettings: "Settings",
   updateBanner: "New version: {v}",
@@ -138,6 +140,8 @@ const EN: Record<string, string> = {
   dosyaAdiAciklama: "{tarih} {saat} {sira} {ekran} are available.",
   otomatikKaydet: "Save Every Capture",
   otomatikKaydetAciklama: "Also writes the image to the save folder when copying.",
+  imlecGoster: "Show Cursor",
+  imlecGosterAciklama: "Includes the mouse pointer in screenshots.",
   kaydetKopyala: "Copy When Saving",
   kaydetKopyalaAciklama: "Also puts the image on the clipboard after «Save».",
   gecmisSiniri: "History Limit",

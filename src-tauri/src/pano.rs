@@ -6,8 +6,27 @@ use tauri::AppHandle;
 pub fn png_kopyala(png: &[u8]) -> Result<(), String> {
     let img = image::load_from_memory_with_format(png, image::ImageFormat::Png).map_err(|e| e.to_string())?.to_rgba8();
     let (w, h) = (img.width() as usize, img.height() as usize);
-    let mut pano = Clipboard::new().map_err(|e| e.to_string())?;
-    pano.set_image(ImageData { width: w, height: h, bytes: Cow::Owned(img.into_raw()) }).map_err(|e| e.to_string())
+    let bytes = img.into_raw();
+    // Başka bir uygulama (pano geçmişi, uzak masaüstü…) panoyu tuttuğunda yazım "pano açık değil (1418)" gibi
+    // geçici hatalarla düşebilir; kısa aralıklarla birkaç kez yeniden dene.
+    yeniden_dene(|| {
+        let mut pano = Clipboard::new().map_err(|e| e.to_string())?;
+        pano.set_image(ImageData { width: w, height: h, bytes: Cow::Borrowed(&bytes) }).map_err(|e| e.to_string())
+    })
+}
+
+fn yeniden_dene(mut yap: impl FnMut() -> Result<(), String>) -> Result<(), String> {
+    let mut son = String::new();
+    for deneme in 0..6 {
+        if deneme > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(60 * deneme));
+        }
+        match yap() {
+            Ok(()) => return Ok(()),
+            Err(e) => son = e,
+        }
+    }
+    Err(son)
 }
 
 /// Ana uygulama tutamacı üzerinden panoya kopyalar: macOS'ta doğrudan AppKit ana iş parçacığında
@@ -56,5 +75,5 @@ fn macos_png_yaz(png: &[u8]) -> Result<(), String> {
 }
 
 pub fn metin_kopyala(metin: &str) -> Result<(), String> {
-    Clipboard::new().map_err(|e| e.to_string())?.set_text(metin.to_string()).map_err(|e| e.to_string())
+    yeniden_dene(|| Clipboard::new().map_err(|e| e.to_string())?.set_text(metin.to_string()).map_err(|e| e.to_string()))
 }

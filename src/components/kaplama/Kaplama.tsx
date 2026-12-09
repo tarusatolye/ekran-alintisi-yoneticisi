@@ -3,7 +3,7 @@ import {
   ArrowUpRight, Check, Circle, Copy, Download, EyeOff, Hash, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
   type LucideIcon
 } from "lucide-react";
-import { cekimBilgi, cekimBitir, cekimIptal, ekranAdresi, isTauriRuntime, kaplamaGoster } from "../../api/tauri";
+import { cekimBilgi, cekimBitir, cekimIptal, hataKaydet, ekranAdresi, isTauriRuntime, kaplamaGoster } from "../../api/tauri";
 import { t } from "../../i18n";
 import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
 import { type Arac, KALINLIKLAR, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
@@ -92,6 +92,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         setYinele([]);
         setMetin(null);
         setBildirim(null);
+        setMesgul(false); // pencere yeniden kullanılır: önceki çıktının kilidi kalmasın
         setCekim(ev.payload.cekim);
         setEkran(ev.payload.ekran);
       }).then((u) => (un1 = u));
@@ -102,6 +103,8 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         setNesneler([]);
         setYinele([]);
         setMetin(null);
+        setBildirim(null);
+        setMesgul(false);
         setCekim(0);
       }).then((u) => (un2 = u));
     });
@@ -137,7 +140,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         setSecim({ x: 96, y: 64, w: Math.min(540, Math.max(240, b.genislik - 260)), h: Math.min(360, Math.max(180, b.yukseklik - 160)) });
         setArac("ok");
       }
-    }).catch(() => void cekimIptal());
+    }).catch((e) => { void hataKaydet(`cekim-bilgi: ${String(e)}`); void cekimIptal(); });
     return () => { iptal = true; };
   }, [cekim, ekran]);
 
@@ -231,6 +234,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       setBildirim({ ileti, hata: false });
       window.setTimeout(() => void cekimIptal(), 250);
     } catch (e) {
+      void hataKaydet(`${eylem}: ${String(e)}`);
       setBildirim({ ileti: `${t(lang, "hata")}: ${String(e)}`, hata: true });
       window.setTimeout(() => setBildirim(null), 3500);
       setMesgul(false);

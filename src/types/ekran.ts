@@ -16,6 +16,7 @@ export interface EkranAyarlari {
   filePattern: string;
   autoSave: boolean;
   copyOnSave: boolean;
+  showCursor: boolean;
   historyLimit: number;
   shareEnabled: boolean;
   shareUrl: string;

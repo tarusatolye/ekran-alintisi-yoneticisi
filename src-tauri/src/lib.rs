@@ -187,14 +187,25 @@ fn cekim_iptal(app: AppHandle) {
     cekim::kapat_hepsi(&app);
 }
 
+/// Arayüzde yakalanan hatalar.
+#[tauri::command]
+fn hata_kaydet(ileti: String) {
+    state::hata_yaz("arayuz", &ileti);
+}
+
 /// Gövde: anotasyonlu PNG (ham bayt). Başlıklar: `eylem` (kopyala|kaydet|paylas), `ekran` (sıra).
 #[tauri::command]
-fn cekim_bitir(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<cekim::BitisSonucu, String> {
+async fn cekim_bitir(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<cekim::BitisSonucu, String> {
     let tauri::ipc::InvokeBody::Raw(png) = request.body() else { return Err("PNG gövdesi bekleniyordu".into()) };
     let baslik = |ad: &str| request.headers().get(ad).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let eylem = baslik("eylem");
     let ekran = baslik("ekran").parse::<usize>().unwrap_or(0);
-    cekim::bitir(&app, png.clone(), &eylem, ekran)
+    let png = png.clone();
+    // Kodlama ve pano yazımı ana iş parçacığını (arayüzü) bekletmesin.
+    tauri::async_runtime::spawn_blocking(move || cekim::bitir(&app, png, &eylem, ekran))
+        .await
+        .map_err(|e| e.to_string())?
+        .inspect_err(|e| state::hata_yaz("cekim-bitir", e))
 }
 
 #[tauri::command]
@@ -402,7 +413,7 @@ pub fn probe_cli() {
     let cfg = load_config();
     let e = yakala::ekranlar();
     println!(
-        "Ekran Alıntısı Yöneticisi {} | Platform={} | EkranKaydıİzni={} | Kısayol={} | Ekran={} | Geçmiş={}",
+        "tShot {} | Platform={} | EkranKaydıİzni={} | Kısayol={} | Ekran={} | Geçmiş={}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         yakala::izin_var(),
@@ -427,7 +438,7 @@ pub fn self_test_cli() -> i32 {
         println!("BAŞARISIZ: ekran yok");
         return 1;
     };
-    match yakala::yakala(ilk) {
+    match yakala::yakala(ilk, false) {
         Ok(g) => {
             let boyut = g.rgba.len();
             let renkli = g.rgba.chunks_exact(4).step_by(997).any(|p| p[0] != g.rgba[0] || p[1] != g.rgba[1] || p[2] != g.rgba[2]);
@@ -443,7 +454,7 @@ pub fn self_test_cli() -> i32 {
 
 pub fn help_cli() {
     println!(
-        "Ekran Alıntısı Yöneticisi {}\n\nKullanım: ekran-alintisi-yoneticisi [SEÇENEK]\n  --probe      Ekranları, izni ve ayarları yazar (yalnız okur)\n  --self-test  Ekranı yakalayıp bellekte kodlar (diske yazmaz)\n  --baslat=KİP Açılışta çekimi başlatır (bolge | pencere | ekran)\n  --goster=SAYFA Açılışta popup | gecmis | ayarlar | hakkinda açar\n  --help       Bu yardımı yazar",
+        "tShot {}\n\nKullanım: ekran-alintisi-yoneticisi [SEÇENEK]\n  --probe      Ekranları, izni ve ayarları yazar (yalnız okur)\n  --self-test  Ekranı yakalayıp bellekte kodlar (diske yazmaz)\n  --baslat=KİP Açılışta çekimi başlatır (bolge | pencere | ekran)\n  --goster=SAYFA Açılışta popup | gecmis | ayarlar | hakkinda açar\n  --help       Bu yardımı yazar",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -518,11 +529,18 @@ pub fn run() {
         .manage(Uygulama { cfg: Mutex::new(baslangic), cekim: Mutex::new(None), sayac: AtomicU64::new(0) })
         .manage(PopupState { tray_rect: Mutex::new(None), last_hidden: Mutex::new(None) })
         .setup(move |app| {
+            std::panic::set_hook(Box::new(|p| state::hata_yaz("panic", &p.to_string())));
             // Tepsi uygulaması: macOS'ta Dock simgesi yalnız ana pencere açıkken görünür.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
-            let en = app.state::<Uygulama>().cfg.lock().map(|c| c.settings.language == "en").unwrap_or(false);
+            // Windows: kenarlıksız popup'ta gölge, içeriğin çevresine beyaz çerçeve çiziyor.
+            #[cfg(target_os = "windows")]
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_shadow(false);
+            }
+
+            let en =app.state::<Uygulama>().cfg.lock().map(|c| c.settings.language == "en").unwrap_or(false);
             let (bolge_l, open_l, quit_l) = if en { ("Capture Region", "Open", "Quit") } else { ("Bölge Seç", "Aç", "Çık") };
             let bolge_item = MenuItem::with_id(app, "bolge", bolge_l, true, None::<&str>)?;
             let open_item = MenuItem::with_id(app, "open_app", open_l, true, None::<&str>)?;
@@ -532,7 +550,7 @@ pub fn run() {
             let mut tray_builder = TrayIconBuilder::with_id("main")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .tooltip("Ekran Alıntısı Yöneticisi");
+                .tooltip("tShot");
             if let Ok(img) = tauri::image::Image::from_bytes(tepsi_ikonu()) {
                 #[cfg(target_os = "macos")]
                 {
@@ -629,6 +647,7 @@ pub fn run() {
             kaplama_goster,
             cekim_iptal,
             cekim_bitir,
+            hata_kaydet,
             gecmis_getir,
             gecmis_sil,
             gecmis_temizle,

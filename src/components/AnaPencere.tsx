@@ -167,6 +167,11 @@ export const AnaPencere: React.FC<Props> = ({ settings, gecmis, durum, onKaydet,
                         onChange={(e) => onKaydet({ ...settings, filePattern: e.target.value })}
                       />
                     </AyarSatiri>
+                    {durum?.platform === "win" && (
+                      <AyarSatiri etiket={t(lang, "imlecGoster")} aciklama={t(lang, "imlecGosterAciklama")}>
+                        <Anahtar acik={settings.showCursor} onDegis={(v) => onKaydet({ ...settings, showCursor: v })} etiket={t(lang, "imlecGoster")} />
+                      </AyarSatiri>
+                    )}
                     <AyarSatiri etiket={t(lang, "otomatikKaydet")} aciklama={t(lang, "otomatikKaydetAciklama")}>
                       <Anahtar acik={settings.autoSave} onDegis={(v) => onKaydet({ ...settings, autoSave: v })} etiket={t(lang, "otomatikKaydet")} />
                     </AyarSatiri>

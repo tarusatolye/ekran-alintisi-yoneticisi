@@ -1,9 +1,9 @@
 {
   "name": "ekran-alintisi-yoneticisi",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "tShot — macOS ve Windows için ekran alıntısı, işaretleme ve hızlı kopyalama aracı",
-  "author": "Tarus <yazilim@tarus.tr>",
+  "author": "tarusatolye <yazilim@tarus.tr>",
   "type": "module",
   "scripts": {
     "dev": "vite",

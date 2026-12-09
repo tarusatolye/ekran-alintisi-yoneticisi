@@ -40,6 +40,9 @@ pub struct EkranAyarlari {
     /// «Kaydet» sonrası görüntüyü panoya da koy.
     #[serde(default)]
     pub copy_on_save: bool,
+    /// Fare imleci de görüntüye çizilsin (Windows).
+    #[serde(default)]
+    pub show_cursor: bool,
     /// Geçmişte tutulacak çekim sayısı (0 = geçmiş kapalı).
     #[serde(default = "varsayilan_gecmis")]
     pub history_limit: u32,
@@ -103,6 +106,7 @@ pub fn default_config() -> EkranYapilandirma {
             file_pattern: varsayilan_kalip(),
             auto_save: false,
             copy_on_save: false,
+            show_cursor: false,
             history_limit: varsayilan_gecmis(),
             share_enabled: false,
             share_url: String::new(),
@@ -128,6 +132,16 @@ fn veri_dizini() -> PathBuf {
 
 pub fn config_path() -> PathBuf {
     veri_dizini().join("config.json")
+}
+
+/// Hataları `hata.log` dosyasına ekler (tanı için; yalnız bu bilgisayarda).
+pub fn hata_yaz(yer: &str, ileti: &str) {
+    use std::io::Write;
+    let dizin = veri_dizini();
+    let _ = std::fs::create_dir_all(&dizin);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dizin.join("hata.log")) {
+        let _ = writeln!(f, "{} [{yer}] {ileti}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f"));
+    }
 }
 
 pub fn gecmis_dizini() -> PathBuf {
@@ -172,7 +186,9 @@ pub fn apply_windows_startup(enabled: bool) {
         let sub: Vec<u16> = "Software\\Microsoft\\Windows\\CurrentVersion\\Run\0"
             .encode_utf16()
             .collect();
-        let val_name: Vec<u16> = "Ekran Alıntısı Yöneticisi\0".encode_utf16().collect();
+        let val_name: Vec<u16> = "tShot\0".encode_utf16().collect();
+        // Eski sürümlerin yazdığı başlangıç kaydı (eski ürün adı) çift kayıt bırakmasın diye silinir.
+        let eski_ad: Vec<u16> = "Ekran Alıntısı Yöneticisi\0".encode_utf16().collect();
         let mut hkey = HKEY::default();
         unsafe {
             if RegOpenKeyExW(
@@ -184,6 +200,7 @@ pub fn apply_windows_startup(enabled: bool) {
             )
             .is_ok()
             {
+                let _ = RegDeleteValueW(hkey, windows::core::PCWSTR(eski_ad.as_ptr()));
                 if enabled {
                     if let Ok(exe) = std::env::current_exe() {
                         let cmd = format!("\"{}\"", exe.to_string_lossy());

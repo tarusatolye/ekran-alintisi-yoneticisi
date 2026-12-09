@@ -91,16 +91,17 @@ pub fn hizli_ekran(app: &AppHandle, eylem: &str) {
         }
         let idx = imlec_ekrani_bul(&ekranlar);
         let e = ekranlar.swap_remove(idx);
-        let g = match yakala::yakala(&e) {
+        let imlecli = app.state::<Uygulama>().cfg.lock().unwrap().settings.show_cursor;
+        let g = match yakala::yakala(&e, imlecli) {
             Ok(g) => g,
-            Err(err) => { eprintln!("hizli_ekran yakala hatası: {err}"); let _ = app.emit("cekim-hata", err); return; }
+            Err(err) => { crate::state::hata_yaz("hizli-yakala", &err); let _ = app.emit("cekim-hata", err); return; }
         };
         let png = match png_kodla(&g) {
             Ok(p) => p,
-            Err(err) => { eprintln!("hizli_ekran png hatası: {err}"); let _ = app.emit("cekim-hata", err); return; }
+            Err(err) => { crate::state::hata_yaz("hizli-png", &err); let _ = app.emit("cekim-hata", err); return; }
         };
         if let Err(err) = bitir(&app, png, &eylem, idx) {
-            eprintln!("hizli_ekran bitir hatası: {err}");
+            crate::state::hata_yaz("hizli-bitir", &err);
             let _ = app.emit("cekim-hata", err);
         }
     });
@@ -112,7 +113,7 @@ pub fn baslat(app: &AppHandle, kip: &str) {
     let kip = kip.to_string();
     std::thread::spawn(move || {
         if let Err(e) = baslat_ic(&app, &kip) {
-            eprintln!("çekim başlatılamadı: {e}");
+            crate::state::hata_yaz("cekim-baslat", &e);
             let _ = app.emit("cekim-hata", e);
         }
     });
@@ -143,12 +144,13 @@ fn baslat_ic(app: &AppHandle, kip: &str) -> Result<(), String> {
     let imlec_ekrani = imlec_ekrani_bul(&ekranlar);
 
     // Her ekranı paralel yakala + kodla
+    let imlecli = uyg.cfg.lock().unwrap().settings.show_cursor;
     let isler: Vec<_> = ekranlar
         .iter()
         .cloned()
         .map(|e| {
             std::thread::spawn(move || -> Result<EkranCekimi, String> {
-                let g = yakala::yakala(&e)?;
+                let g = yakala::yakala(&e, imlecli)?;
                 let jpg = onizleme_kodla(&g)?;
                 Ok(EkranCekimi { ekran: e, genislik: g.genislik, yukseklik: g.yukseklik, png: Arc::new(jpg) })
             })

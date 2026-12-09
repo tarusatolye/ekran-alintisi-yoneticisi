@@ -11,6 +11,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
+    DrawIconEx, GetCursorInfo, GetIconInfo, CURSORINFO, CURSOR_SHOWING, DI_NORMAL, HICON, ICONINFO,
     EnumWindows, GetCursorPos, GetWindowLongW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
     IsWindowVisible, GWL_EXSTYLE, WS_EX_TOOLWINDOW,
 };
@@ -45,7 +46,25 @@ pub fn ekranlar() -> Vec<Ekran> {
     liste
 }
 
-pub fn yakala(e: &Ekran) -> Result<Goruntu, String> {
+/// İmleci bellek görüntüsüne, ekrandaki yerine çizer (BitBlt imleci kopyalamaz).
+unsafe fn imlec_ciz(dc: HDC, e: &Ekran) {
+    let mut ci = CURSORINFO { cbSize: std::mem::size_of::<CURSORINFO>() as u32, ..Default::default() };
+    if GetCursorInfo(&mut ci).is_err() || ci.flags.0 & CURSOR_SHOWING.0 == 0 {
+        return;
+    }
+    let simge = HICON(ci.hCursor.0);
+    let mut ii = ICONINFO::default();
+    if GetIconInfo(simge, &mut ii).is_err() {
+        return;
+    }
+    let x = ci.ptScreenPos.x - e.x as i32 - ii.xHotspot as i32;
+    let y = ci.ptScreenPos.y - e.y as i32 - ii.yHotspot as i32;
+    let _ = DrawIconEx(dc, x, y, simge, 0, 0, 0, None, DI_NORMAL);
+    let _ = DeleteObject(ii.hbmMask);
+    let _ = DeleteObject(ii.hbmColor);
+}
+
+pub fn yakala(e: &Ekran, imlecli: bool) -> Result<Goruntu, String> {
     let (w, h) = (e.w as i32, e.h as i32);
     unsafe {
         let ekran_dc = GetDC(None);
@@ -53,6 +72,9 @@ pub fn yakala(e: &Ekran) -> Result<Goruntu, String> {
         let bmp = CreateCompatibleBitmap(ekran_dc, w, h);
         let eski = SelectObject(bellek_dc, bmp);
         let tamam = BitBlt(bellek_dc, 0, 0, w, h, ekran_dc, e.x as i32, e.y as i32, SRCCOPY | CAPTUREBLT).is_ok();
+        if imlecli {
+            imlec_ciz(bellek_dc, e);
+        }
         let mut bilgi = BITMAPINFO::default();
         bilgi.bmiHeader = BITMAPINFOHEADER {
             biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,

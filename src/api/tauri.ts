@@ -9,7 +9,7 @@ export function isTauriRuntime(): boolean {
 const FALLBACK_SETTINGS: EkranAyarlari = {
   language: "tr", theme: "system", startAtLogin: false, autoUpdateCheck: true, lastUpdateCheck: 0,
   shortcut: "Control+Shift+4", shortcutFullscreen: "", shortcutCopyScreen: "", shortcutSaveScreen: "", saveDir: "", filePattern: "Ekran Alıntısı {tarih} {saat}", autoSave: false,
-  copyOnSave: false, historyLimit: 30, shareEnabled: false, shareUrl: ""
+  copyOnSave: false, showCursor: false, historyLimit: 30, shareEnabled: false, shareUrl: ""
 };
 
 export const getConfigPath = () => (isTauriRuntime() ? invoke<string>("get_config_path") : Promise.resolve("(önizleme)"));
@@ -53,6 +53,7 @@ export const gecmisKopyala = (id: string) => invoke<void>("gecmis_kopyala", { id
 export const gecmisGoster = (id: string) => invoke<void>("gecmis_goster", { id });
 export const gecmisKaydet = (id: string) => invoke<string>("gecmis_kaydet", { id });
 
+export const hataKaydet = (ileti: string) => (isTauriRuntime() ? invoke<void>("hata_kaydet", { ileti }) : Promise.resolve());
 export const resizePopup = (height: number) => (isTauriRuntime() ? invoke<void>("resize_popup", { height }) : Promise.resolve());
 export const openSettings = () => (isTauriRuntime() ? invoke<void>("open_settings") : Promise.resolve());
 
