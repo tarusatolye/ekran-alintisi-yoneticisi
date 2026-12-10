@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpRight, Check, Circle, Copy, Download, EyeOff, Hash, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Type, Undo2, X,
+  ArrowUpRight, Check, Circle, Copy, Download, Eraser, EyeOff, Hash, Highlighter, Minus, MousePointer2, Palette, Pencil, Redo2, Share2, Square, Trash2, Type, Undo2, X,
   type LucideIcon
 } from "lucide-react";
 import { cekimBilgi, cekimBitir, cekimIptal, hataKaydet, ekranAdresi, isTauriRuntime, kaplamaGoster } from "../../api/tauri";
 import { t } from "../../i18n";
 import type { CekimBilgisi, EkranAyarlari } from "../../types/ekran";
-import { type Arac, KALINLIKLAR, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz } from "./anotasyon";
+import { type Arac, KALINLIKLAR, type Nesne, type Nokta, RENKLER, dikdortgenOlustur, nesneCiz, nesneVuruldu } from "./anotasyon";
 import { Dugme as KitDugme, SimgeDugmesi } from "../ayarlar";
 
 interface Props {
@@ -36,7 +36,9 @@ const ARACLAR: Array<{ id: Arac; simge: LucideIcon; ad: string }> = [
   { id: "kalem", simge: Pencil, ad: "kalem" },
   { id: "metin", simge: Type, ad: "metin" },
   { id: "numara", simge: Hash, ad: "numara" },
-  { id: "bulaniklastir", simge: EyeOff, ad: "bulaniklastir" }
+  { id: "bulaniklastir", simge: EyeOff, ad: "bulaniklastir" },
+  { id: "silgi", simge: Eraser, ad: "silgi" },
+  { id: "silgiNesne", simge: Trash2, ad: "silgiNesne" }
 ];
 
 // Araca özel imleçler: kalem ve vurgu kalemi simgeleri (ucu sol altta), açık dolgulu koyu çerçeve ile her zeminde okunur.
@@ -45,6 +47,7 @@ const imlecSvg = (yollar: string[], sicak: [number, number]): string => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#000" stroke-width="4">${g}</g><g stroke="#fff" stroke-width="2">${g}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${sicak[0]} ${sicak[1]}, crosshair`;
 };
+const SILGI_IMLEC = imlecSvg(["m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21", "M22 21H7", "m5 11 9 9"], [4, 20]);
 const KALEM_IMLEC = imlecSvg(["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"], [2, 22]);
 const VURGU_IMLEC = imlecSvg(["m9 11-6 6v3h9l3-3", "m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"], [3, 21]);
 
@@ -227,8 +230,12 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     c.width = w; c.height = h;
     const ctx = c.getContext("2d")!;
     ctx.drawImage(im, sx, sy, w, h, 0, 0, w, h);
-    const hedef = { ctx, kaynak: { x: secim.x, y: secim.y }, olcek: k, goruntu: im, goruntuOlcek: k };
+    // Çizimler ayrı katmanda: piksel silgisi yalnız çizimleri siler, ekran görüntüsünü değil.
+    const kat = document.createElement("canvas");
+    kat.width = w; kat.height = h;
+    const hedef = { ctx: kat.getContext("2d")!, kaynak: { x: secim.x, y: secim.y }, olcek: k, goruntu: im, goruntuOlcek: k };
     for (const n of nesneler) nesneCiz(hedef, n);
+    ctx.drawImage(kat, 0, 0);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
     if (!blob) throw new Error("PNG oluşturulamadı");
     return new Uint8Array(await blob.arrayBuffer());
@@ -309,6 +316,17 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null;
   };
 
+  // Nesne silgisi: imlecin altındaki en üstteki çizimi tamamen siler.
+  const silNesne = (p: Nokta) => {
+    const esik = Math.max(8, kalin);
+    setNesneler((l) => {
+      for (let i = l.length - 1; i >= 0; i--) {
+        if (nesneVuruldu(l[i], p, esik)) return l.filter((_, j) => j !== i);
+      }
+      return l;
+    });
+  };
+
   const onDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest(".kp-arac, .kp-metin")) return;
     if (e.button !== 0) return;
@@ -323,6 +341,11 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         const sira = nesneler.filter((x) => x.arac === "numara").length + 1;
         setNesneler((l) => [...l, { arac: "numara", renk, kalinlik: kalin, noktalar: [p], metin: String(sira) }]);
         setYinele([]);
+        return;
+      }
+      if (arac === "silgiNesne") {
+        silNesne(p);
+        setSurukleme({ tur: "ciz", nesne: { arac, renk, kalinlik: kalin, noktalar: [p, p] } });
         return;
       }
       if (arac) {
@@ -360,6 +383,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       setSecim({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
     } else if (surukleme.tur === "ciz" && secim) {
       const n = surukleme.nesne;
+      if (n.arac === "silgiNesne") { silNesne(p); return; }
       const a = n.noktalar[0];
       let q = { x: sinirla(p.x, secim.x, secim.x + secim.w), y: sinirla(p.y, secim.y, secim.y + secim.h) };
       if (e.shiftKey && (n.arac === "elips" || n.arac === "dikdortgen")) {
@@ -383,7 +407,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
           };
         }
       }
-      const noktalar = n.arac === "kalem" || n.arac === "vurgu" ? [...n.noktalar, q] : [a, q];
+      const noktalar = n.arac === "kalem" || n.arac === "vurgu" || n.arac === "silgi" ? [...n.noktalar, q] : [a, q];
       setSurukleme({ tur: "ciz", nesne: { ...n, noktalar } });
     }
   };
@@ -406,7 +430,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     } else if (s.tur === "ciz") {
       const n = s.nesne;
       const [a, b] = [n.noktalar[0], n.noktalar[n.noktalar.length - 1]];
-      const yeterli = n.arac === "kalem" || n.arac === "vurgu" ? n.noktalar.length > 1 : Math.hypot(b.x - a.x, b.y - a.y) > 3;
+      const yeterli = n.arac === "silgiNesne" ? false : n.arac === "kalem" || n.arac === "vurgu" || n.arac === "silgi" ? n.noktalar.length > 1 : Math.hypot(b.x - a.x, b.y - a.y) > 3;
       if (yeterli) { setNesneler((l) => [...l, n]); setYinele([]); }
     }
   };
@@ -416,6 +440,8 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       if (a === "metin") return "text";
       if (a === "kalem") return KALEM_IMLEC;
       if (a === "vurgu") return VURGU_IMLEC;
+      if (a === "silgi") return SILGI_IMLEC;
+      if (a === "silgiNesne") return "pointer";
       return "crosshair";
     };
     if (!secim) return "crosshair";
@@ -430,7 +456,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
   const arac_konumu = useMemo(() => {
     if (!secim || !bilgi || surukleme?.tur === "yeni" || surukleme?.tur === "tasi" || surukleme?.tur === "boyut") return null;
     const bosluk = 8;
-    const DIKEY_G = 112, DIKEY_Y = 480, YATAY_G = 180, YATAY_Y = 44;
+    const DIKEY_G = 112, DIKEY_Y = 560, YATAY_G = 180, YATAY_Y = 44;
     // yatay: seçimin altı, sağa hizalı; sığmazsa üstü
     let yy = secim.y + secim.h + bosluk;
     if (yy + YATAY_Y > bilgi.yukseklik) yy = secim.y - YATAY_Y - bosluk;
@@ -544,7 +570,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
                 />
               </label>
             </div>
-            <div className="kp-grup" role="group" aria-label={t(lang, "kalinlik")}>
+            <div className="kp-grup is-kalinlar" role="group" aria-label={t(lang, "kalinlik")}>
               {KALINLIKLAR.map((k) => (
                 <KitDugme key={k} title={`${k}`} aria-label={`${k}`} aria-pressed={k === kalin}
                   className={`kp-kalin${k === kalin ? " is-aktif" : ""}`} onClick={() => setKalin(k)}>

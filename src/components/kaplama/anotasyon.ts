@@ -1,7 +1,7 @@
 // Anotasyon modeli ve çizimi. Koordinatlar kaplama penceresinin CSS pikselindedir;
 // çizim hedefi (ekran canvas'ı ya da tam çözünürlüklü çıktı) `donustur` ile eşlenir.
 
-export type Arac = "ok" | "cizgi" | "dikdortgen" | "elips" | "vurgu" | "kalem" | "metin" | "numara" | "bulaniklastir";
+export type Arac = "ok" | "cizgi" | "dikdortgen" | "elips" | "vurgu" | "kalem" | "metin" | "numara" | "bulaniklastir" | "silgi" | "silgiNesne";
 
 export interface Nokta { x: number; y: number }
 
@@ -22,7 +22,7 @@ export const RENKLER = [
   "var(--veri-palet-8)", "var(--veri-palet-9)", "var(--veri-palet-10)", "var(--veri-palet-11)",
   "var(--veri-palet-12)", "var(--veri-palet-13)", "var(--veri-palet-14)", "var(--veri-palet-15)"
 ];
-export const KALINLIKLAR = [2, 4, 8];
+export const KALINLIKLAR = [2, 4, 6, 8, 12, 16];
 export const METIN_BOYUTU = (kalinlik: number) => 14 + kalinlik * 3;
 
 function renkCoz(renk: string): string {
@@ -64,6 +64,60 @@ function okBasi(ctx: CanvasRenderingContext2D, a: Nokta, b: Nokta, boy: number) 
   ctx.lineTo(b.x - boy * Math.cos(aci + Math.PI / 7), b.y - boy * Math.sin(aci + Math.PI / 7));
   ctx.closePath();
   ctx.fill();
+}
+
+function parcaMesafesi(p: Nokta, a: Nokta, b: Nokta): number {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/** Nesne silgisi: `p` noktası nesnenin çizgisine/gövdesine `esik` CSS pikselinden yakın mı? */
+export function nesneVuruldu(n: Nesne, p: Nokta, esik: number): boolean {
+  const pts = n.noktalar;
+  if (pts.length === 0) return false;
+  const son = pts[pts.length - 1];
+  switch (n.arac) {
+    case "silgi":
+    case "silgiNesne":
+      return false;
+    case "kalem":
+    case "vurgu": {
+      const th = esik + (n.arac === "vurgu" ? n.kalinlik * 2 : n.kalinlik / 2);
+      if (pts.length === 1) return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= th;
+      for (let i = 1; i < pts.length; i++) if (parcaMesafesi(p, pts[i - 1], pts[i]) <= th) return true;
+      return false;
+    }
+    case "ok":
+    case "cizgi":
+      return parcaMesafesi(p, pts[0], son) <= esik + n.kalinlik / 2;
+    case "dikdortgen": {
+      const r = dikdortgenOlustur(pts[0], son), th = esik + n.kalinlik / 2;
+      const dis = p.x >= r.x - th && p.x <= r.x + r.w + th && p.y >= r.y - th && p.y <= r.y + r.h + th;
+      const ic = p.x > r.x + th && p.x < r.x + r.w - th && p.y > r.y + th && p.y < r.y + r.h - th;
+      return dis && !ic;
+    }
+    case "elips": {
+      const r = dikdortgenOlustur(pts[0], son), th = esik + n.kalinlik / 2;
+      const rx = Math.max(r.w / 2, 1), ry = Math.max(r.h / 2, 1);
+      const norm = Math.hypot((p.x - (r.x + rx)) / rx, (p.y - (r.y + ry)) / ry);
+      return Math.abs(norm - 1) <= th / Math.min(rx, ry);
+    }
+    case "bulaniklastir": {
+      const r = dikdortgenOlustur(pts[0], son);
+      return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+    }
+    case "numara":
+      return Math.hypot(p.x - pts[0].x, p.y - pts[0].y) <= Math.max(12, 10 + n.kalinlik * 1.5) + esik;
+    case "metin": {
+      const boyut = METIN_BOYUTU(n.kalinlik);
+      const satirlar = (n.metin ?? "").split("\n");
+      const w = Math.max(...satirlar.map((s) => s.length), 1) * boyut * 0.62;
+      const h = satirlar.length * boyut * 1.25;
+      return p.x >= pts[0].x - esik && p.x <= pts[0].x + w + esik && p.y >= pts[0].y - esik && p.y <= pts[0].y + h + esik;
+    }
+  }
 }
 
 export function nesneCiz(h: CizimHedefi, n: Nesne): void {
@@ -149,6 +203,20 @@ export function nesneCiz(h: CizimHedefi, n: Nesne): void {
       (n.metin ?? "").split("\n").forEach((satir, i) => ctx.fillText(satir, pts[0].x, pts[0].y + i * boyut * 1.25));
       break;
     }
+    case "silgi": {
+      // Piksel silgisi: önceki çizimlerin piksellerini siler (ekran görüntüsüne dokunmaz, çizimler ayrı katmanda).
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(kal * 3, 10 * h.olcek);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      if (pts.length === 1) ctx.lineTo(pts[0].x + 0.01, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      break;
+    }
+    case "silgiNesne":
+      break;
     case "bulaniklastir": {
       const r = dikdortgenOlustur(pts[0], pts[pts.length - 1]);
       if (r.w < 2 || r.h < 2) break;

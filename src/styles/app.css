@@ -182,6 +182,7 @@ p { margin: 0; }
   width: var(--sp-6); height: var(--sp-5); padding: 0 var(--sp-1); color: var(--muted);
   background: transparent; border: var(--ayar-cizgi) solid transparent; border-radius: var(--r-xs);
 }
+.kp-grup.is-kalinlar { flex-wrap: wrap; justify-content: center; }
 .kp-arac .kp-kalin > span { display: flex; align-items: center; width: 100%; }
 .kp-arac .kp-kalin i { display: block; width: 100%; background: currentColor; border-radius: var(--r-xs); }
 .kp-arac .kp-kalin.is-aktif { color: var(--text); border-color: var(--uygulama-renk); }
