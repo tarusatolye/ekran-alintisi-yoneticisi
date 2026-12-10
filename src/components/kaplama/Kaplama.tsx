@@ -574,7 +574,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
               {KALINLIKLAR.map((k) => (
                 <KitDugme key={k} title={`${k}`} aria-label={`${k}`} aria-pressed={k === kalin}
                   className={`kp-kalin${k === kalin ? " is-aktif" : ""}`} onClick={() => setKalin(k)}>
-                  <i style={{ height: k }} />
+                  <i style={{ width: Math.min(k, 16), height: Math.min(k, 16) }} />
                 </KitDugme>
               ))}
             </div>
