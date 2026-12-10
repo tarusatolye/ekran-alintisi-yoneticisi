@@ -534,6 +534,12 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
+            // Güncelleme/yeniden kurulum Windows başlangıç kaydını silebiliyor: açılışta yeniden yaz.
+            #[cfg(target_os = "windows")]
+            if app.state::<Uygulama>().cfg.lock().map(|c| c.settings.start_at_login).unwrap_or(false) {
+                apply_windows_startup(true);
+            }
+
             // Windows: kenarlıksız popup'ta gölge, içeriğin çevresine beyaz çerçeve çiziyor.
             #[cfg(target_os = "windows")]
             if let Some(w) = app.get_webview_window("main") {
