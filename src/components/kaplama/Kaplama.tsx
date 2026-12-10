@@ -77,6 +77,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
   const [mesgul, setMesgul] = useState(false);
   const [vurguPencere, setVurguPencere] = useState<Secim | null>(null);
   const baslangicDokunusu = useRef<Nokta | null>(null);
+  const metinAcilis = useRef(0);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -308,7 +309,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
     const th = tutamacBul(p);
     if (secim && th) { setSurukleme({ tur: "boyut", tutamac: th, ilk: secim }); return; }
     if (secim && icinde(p, secim)) {
-      if (arac === "metin") { setMetin({ x: p.x, y: p.y, deger: "" }); return; }
+      if (arac === "metin") { metinAcilis.current = performance.now(); setMetin({ x: p.x, y: p.y, deger: "" }); return; }
       if (arac === "numara") {
         const sira = nesneler.filter((x) => x.arac === "numara").length + 1;
         setNesneler((l) => [...l, { arac: "numara", renk, kalinlik: kalin, noktalar: [p], metin: String(sira) }]);
@@ -435,6 +436,13 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       metinRef.current.style.color = ozelRenk ? renk : "";
     }
   }, [metin, renk, ozelRenk]);
+  // Metin kutusu açılırken tıklamanın varsayılan odak hareketi kutuyu hemen kapatıyordu: odağı tıklama bittikten sonra ver.
+  const metinAcik = metin !== null;
+  useEffect(() => {
+    if (!metinAcik) return;
+    const z = window.setTimeout(() => metinRef.current?.focus(), 60);
+    return () => window.clearTimeout(z);
+  }, [metinAcik]);
   const boyutEtiketi = secim ? `${Math.round(secim.w * olcek())} × ${Math.round(secim.h * olcek())}` : "";
   const gosterilecek = secim ?? vurguPencere;
 
@@ -455,7 +463,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       onWheel={onWheel}
       onContextMenu={(e) => { e.preventDefault(); void cekimIptal(); }}
     >
-      {adres && <img ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />}
+      {adres && <img key={adres} ref={resim} className="kp-resim" src={adres} crossOrigin="anonymous" alt="" draggable={false} onLoad={() => setHazir(true)} />}
       {gosterilecek ? (
         <>
           <div className="kp-karart" style={{ left: 0, top: 0, right: 0, height: gosterilecek.y }} />
@@ -485,7 +493,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
           value={metin.deger}
           style={{ left: metin.x, top: metin.y }}
           onChange={(e) => setMetin({ ...metin, deger: e.target.value })}
-          onBlur={() => metniKaydet(metin)}
+          onBlur={() => { if (performance.now() - metinAcilis.current > 250) metniKaydet(metin); }}
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === "Escape") setMetin(null);
