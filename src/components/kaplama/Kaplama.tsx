@@ -39,6 +39,15 @@ const ARACLAR: Array<{ id: Arac; simge: LucideIcon; ad: string }> = [
   { id: "bulaniklastir", simge: EyeOff, ad: "bulaniklastir" }
 ];
 
+// Araca özel imleçler: kalem ve vurgu kalemi simgeleri (ucu sol altta), açık dolgulu koyu çerçeve ile her zeminde okunur.
+const imlecSvg = (yollar: string[], sicak: [number, number]): string => {
+  const g = yollar.map((d) => `<path d="${d}"/>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#000" stroke-width="4">${g}</g><g stroke="#fff" stroke-width="2">${g}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${sicak[0]} ${sicak[1]}, crosshair`;
+};
+const KALEM_IMLEC = imlecSvg(["M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"], [2, 22]);
+const VURGU_IMLEC = imlecSvg(["m9 11-6 6v3h9l3-3", "m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"], [3, 21]);
+
 const sinirla = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 
 function tutamaclar(s: Secim): Array<{ id: Tutamac; x: number; y: number }> {
@@ -403,10 +412,16 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
   };
 
   const imlecStili = (): string => {
+    const aracImleci = (a: Arac | null): string => {
+      if (a === "metin") return "text";
+      if (a === "kalem") return KALEM_IMLEC;
+      if (a === "vurgu") return VURGU_IMLEC;
+      return "crosshair";
+    };
     if (!secim) return "crosshair";
     const th = tutamacBul(fare);
     if (th) return IMLEC[th];
-    if (icinde(fare, secim)) return arac ? (arac === "metin" ? "text" : "crosshair") : "move";
+    if (icinde(fare, secim)) return arac ? aracImleci(arac) : "move";
     return "crosshair";
   };
 
