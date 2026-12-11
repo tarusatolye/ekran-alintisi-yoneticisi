@@ -104,6 +104,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         setNesneler([]);
         setYinele([]);
         setMetin(null);
+        setArac(null);
         setBildirim(null);
         setMesgul(false); // pencere yeniden kullanılır: önceki çıktının kilidi kalmasın
         setCekim(ev.payload.cekim);
@@ -116,6 +117,7 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
         setNesneler([]);
         setYinele([]);
         setMetin(null);
+        setArac(null);
         setBildirim(null);
         setMesgul(false);
         setCekim(0);
@@ -444,7 +446,10 @@ export const Kaplama: React.FC<Props> = ({ settings, cekim: ilkCekim, ekran: ilk
       if (a === "silgiNesne") return "pointer";
       return "crosshair";
     };
-    if (!secim) return "crosshair";
+    if (surukleme?.tur === "tasi") return "grabbing";
+    if (surukleme?.tur === "boyut") return IMLEC[surukleme.tutamac];
+    if (surukleme?.tur === "yeni") return "crosshair";
+    if (!secim) return vurguPencere ? "pointer" : "crosshair";
     const th = tutamacBul(fare);
     if (th) return IMLEC[th];
     if (icinde(fare, secim)) return arac ? aracImleci(arac) : "move";
